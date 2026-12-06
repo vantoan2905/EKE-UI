@@ -1,6 +1,20 @@
-export type Language = 'en' | 'vi'
+export const LANGUAGES = [
+  { code: 'en', label: 'English' },
+  { code: 'vi', label: 'Tiếng Việt' },
+] as const
+export type Language = (typeof LANGUAGES)[number]['code']
+export function isLanguage(value: string | null): value is Language {
+  return LANGUAGES.some(language => language.code === value)
+}
 export const LANGUAGE_KEY = 'eke-ops-language-v1'
 export const translations = {
+  'Scroll shortcuts left': 'Cuộn lối tắt sang trái',
+  'Scroll shortcuts right': 'Cuộn lối tắt sang phải',
+  'Quick access shortcuts': 'Lối tắt truy cập nhanh',
+  'All features': 'Tất cả chức năng',
+  'Choose shortcuts for quick access': 'Chọn chức năng để ghim vào thanh truy cập nhanh',
+  'Add shortcut': 'Ghim vào thanh truy cập nhanh',
+  'Remove shortcut': 'Bỏ ghim khỏi thanh truy cập nhanh',
   'OCR workspace': 'Không gian OCR',
   'DOCUMENT INTELLIGENCE': 'XỬ LÝ TÀI LIỆU',
   'Review a document and its extracted content side by side.': 'Xem tài liệu và nội dung được trích xuất song song.',
@@ -139,4 +153,5 @@ export const translations = {
   'Summarize project Atlas': 'Tóm tắt dự án Atlas', 'How can I find documents?': 'Làm thế nào để tìm tài liệu?', 'How does access control work?': 'Quyền truy cập hoạt động ra sao?',
 } as const
 export type TranslationKey = keyof typeof translations
-export function translate(language: Language, key: TranslationKey): string { return language === 'vi' ? translations[key] : key }
+const dictionaries: Partial<Record<Language, Record<TranslationKey, string>>> = { vi: translations }
+export function translate(language: Language, key: TranslationKey): string { return dictionaries[language]?.[key] ?? key }
