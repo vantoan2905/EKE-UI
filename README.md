@@ -1,0 +1,58 @@
+# EKE Ops — frontend demo
+
+A React, TypeScript, Vite and Tailwind CSS frontend. The chat interface references the [shadcn chatbot template](https://github.com/shadcn-ui/chatbot-template) (MIT); the login screen references [shadcn login blocks](https://ui.shadcn.com/blocks/login).
+
+## Run locally
+
+Install Node.js 20.19+ or 22.12+ and npm:
+
+```bash
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Open the address printed by Vite (default: http://127.0.0.1:5173). Vite reads `frontend/.env` and forwards `/api` to `VITE_API_PROXY_TARGET`. Alternatively, run both projects and PostgreSQL from the repository root using Compose.
+
+```bash
+npm run test
+npm run build
+npm run preview
+```
+
+## Deploy independently
+
+The frontend can be built and served separately from the backend. For a static host or a frontend deployed on another origin, set `VITE_API_BASE_URL` to the public backend URL before building:
+
+```bash
+VITE_API_BASE_URL=https://api.example.com npm run build
+```
+
+The URL is embedded in the build. Set `CORS_ALLOWED_ORIGINS` on the backend to the frontend's exact origin. No secret should be stored in a `VITE_` variable because it is included in browser code.
+
+To build and run the frontend image with a direct backend URL:
+
+```bash
+docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t eke-ops-frontend .
+docker run -d --name eke-ops-frontend -p 5173:80 eke-ops-frontend
+```
+
+For same-origin `/api` requests, build with the default `/api` value and set `API_UPSTREAM` on the frontend container to the backend's reachable `host:port` (HTTP). Compose sets this to `api:8000` automatically. The `npm run preview` command serves a static build and does not provide the Vite development proxy.
+
+## Demo accounts
+
+Register with an email, a password of at least eight characters and a display name. The UI uses the API to register, log in, validate and revoke JWT sessions. The token is stored in the tab's `sessionStorage` and checked again on reload. Email addresses are not verified; do not use real credentials. Accounts from the earlier browser-only demo must be registered again.
+
+The selected demo role changes the interface only and is stored in the browser; it does not grant backend permissions. Conversations and sample profile details are stored in `localStorage` and remain after logout. Clear the browser's site data to remove them. Replies are predefined in `src/lib/demo.ts` and do not use an LLM or real documents. Fonts load from Google Fonts when available, with system fonts as a fallback.
+
+## Password reset demo
+
+Choose **Forgot password?** on the sign-in screen and enter the account email. In the local Compose demo, find the one-time link in `docker compose logs api`, open it, and set a new password. No email is sent. The link expires after 15 minutes; changing the password revokes existing sessions. This is for local demo use because the reset link is written to the API log.
+
+## Demo work and approvals
+
+Choose **Work management** in the navigation to create, update or delete tasks, review sample approval requests and inspect generated notifications. Data is stored in `localStorage`, shared within the browser and not synchronized with the backend. These are demo workflows, not real authorization, notification or approval services.
+
+## OCR workspace
+
+Choose **OCR workspace** in the top navigation to preview a local PDF or image beside an editable Markdown result. PDF, PNG, JPEG and WebP files up to 25 MB are supported. Text entered in the editor can be copied or exported as Markdown. The file stays in the browser; an OCR service is not connected yet.
