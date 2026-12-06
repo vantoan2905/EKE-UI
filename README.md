@@ -2,6 +2,46 @@
 
 A React, TypeScript, Vite and Tailwind CSS frontend. The chat interface references the [shadcn chatbot template](https://github.com/shadcn-ui/chatbot-template) (MIT); the login screen references [shadcn login blocks](https://ui.shadcn.com/blocks/login).
 
+## Interface preview
+
+These screenshots use fictional demo data. Document management is a placeholder, and the OCR workspace does not yet run recognition.
+
+### Sign in
+![Sign-in view](docs/images/sign-in.png)
+
+### Create an account
+![Registration view](docs/images/registration.png)
+
+### Forgot password
+![Password reset request view](docs/images/forgot-password.png)
+
+### Knowledge assistant
+![Chat view](docs/images/chat.png)
+
+### Role dashboard
+![Dashboard view](docs/images/dashboard.png)
+
+### Document management
+![Document management placeholder](docs/images/documents.png)
+
+### Tasks
+![Tasks view](docs/images/tasks.png)
+
+### Approvals
+![Approvals view](docs/images/approvals.png)
+
+### Notifications
+![Notifications view](docs/images/notifications.png)
+
+### OCR workspace
+![OCR workspace](docs/images/ocr.png)
+
+### Account settings
+![Account settings dialog](docs/images/settings.png)
+
+### Help
+![Help dialog](docs/images/help.png)
+
 ## Run locally
 
 Install Node.js 20.19+ or 22.12+ and npm:
@@ -20,6 +60,10 @@ npm run build
 npm run preview
 ```
 
+## Run with Docker Compose
+
+Copy `.env.example` to `.env`, adjust the settings, and run `docker compose up -d --build` in this directory. The UI can start without the backend. For proxied API requests, `API_UPSTREAM` must point to the backend on the shared Docker network; set the same `EKE_NETWORK_NAME` in both projects. Alternatively, set `VITE_API_BASE_URL` to a public API URL before building and configure CORS on the backend. Stop this stack before starting the same services from the root Compose file to avoid port conflicts.
+
 ## Deploy independently
 
 The frontend can be built and served separately from the backend. For a static host or a frontend deployed on another origin, set `VITE_API_BASE_URL` to the public backend URL before building:
@@ -37,13 +81,15 @@ docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t eke-ops-fr
 docker run -d --name eke-ops-frontend -p 5173:80 eke-ops-frontend
 ```
 
-For same-origin `/api` requests, build with the default `/api` value and set `API_UPSTREAM` on the frontend container to the backend's reachable `host:port` (HTTP). Compose sets this to `api:8000` automatically. The `npm run preview` command serves a static build and does not provide the Vite development proxy.
+For same-origin `/api` requests, build with the default `/api` value and set `API_UPSTREAM` on the frontend container to the backend's reachable `host:port` (HTTP). The frontend Compose configuration defaults to `api:8000`. The `npm run preview` command serves a static build and does not provide the Vite development proxy.
 
 ## Demo accounts
 
 Register with an email, a password of at least eight characters and a display name. The UI uses the API to register, log in, validate and revoke JWT sessions. The token is stored in the tab's `sessionStorage` and checked again on reload. Email addresses are not verified; do not use real credentials. Accounts from the earlier browser-only demo must be registered again.
 
 The selected demo role changes the interface only and is stored in the browser; it does not grant backend permissions. Conversations and sample profile details are stored in `localStorage` and remain after logout. Clear the browser's site data to remove them. Replies are predefined in `src/lib/demo.ts` and do not use an LLM or real documents. Fonts load from Google Fonts when available, with system fonts as a fallback.
+
+The language dropdown currently supports English and Vietnamese. To add another language, register its code and label in `src/lib/i18n.ts` and add a matching dictionary. Update the sample replies in `src/lib/demo.ts` if they should also use the new language.
 
 ## Password reset demo
 
@@ -56,3 +102,5 @@ Choose **Work management** in the navigation to create, update or delete tasks, 
 ## OCR workspace
 
 Choose **OCR workspace** in the top navigation to preview a local PDF or image beside an editable Markdown result. PDF, PNG, JPEG and WebP files up to 25 MB are supported. Text entered in the editor can be copied or exported as Markdown. The file stays in the browser; an OCR service is not connected yet.
+
+The top navigation includes five default shortcuts. Open **All features** to launch available functions and pin or unpin shortcuts; the selection is saved in the browser. When shortcuts exceed the available space, use the arrow buttons, drag with a mouse, or scroll horizontally with a touchpad or touchscreen.
