@@ -4,7 +4,7 @@ A React, TypeScript, Vite and Tailwind CSS frontend. The chat interface referenc
 
 ## Interface preview
 
-These screenshots use fictional demo data. Document management is a placeholder, and the OCR workspace does not yet run recognition.
+These screenshots use fictional demo data. Document management is a placeholder. OCR recognition uses the connected backend.
 
 ### Sign in
 ![Sign-in view](docs/images/sign-in.png)
@@ -101,6 +101,6 @@ Choose **Work management** in the navigation to create, update or delete tasks, 
 
 ## OCR workspace
 
-Choose **OCR workspace** in the top navigation to preview a local PDF or image beside an editable Markdown result. PDF, PNG, JPEG and WebP files up to 25 MB are supported. Text entered in the editor can be copied or exported as Markdown. The file stays in the browser; an OCR service is not connected yet.
+Choose **OCR workspace** in the top navigation to preview a local PDF or image beside an editable Markdown result. PDF, PNG, JPEG and WebP files up to 25 MB are supported. PNG, JPEG and WebP can be submitted for OCR after signing in; the resulting text can be edited, copied or exported as Markdown. PDF is available for preview and manual editing only. When OCR runs, the selected image is uploaded to the backend for processing and its temporary copy is deleted afterward. The backend must have its OCR SDK and Tesseract configured.
 
 The top navigation includes five default shortcuts. Open **All features** to launch available functions and pin or unpin shortcuts; the selection is saved in the browser. When shortcuts exceed the available space, use the arrow buttons, drag with a mouse, or scroll horizontally with a touchpad or touchscreen.
