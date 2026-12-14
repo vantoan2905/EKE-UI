@@ -1,5 +1,5 @@
 export const TOKEN_KEY = 'eke-ops-access-token-v1'
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
+export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')
 
 export type Account = { id: string; email: string; display_name: string }
 export type LoginResult = { access_token: string; token_type: string; user: Account }

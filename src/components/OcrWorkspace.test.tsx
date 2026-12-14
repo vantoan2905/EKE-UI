@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { OcrWorkspace } from './OcrWorkspace'
-import { TOKEN_KEY } from '../lib/auth'
 
 beforeEach(() => {
   Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: vi.fn(() => 'blob:document') })
@@ -14,7 +13,6 @@ afterEach(() => { cleanup(); sessionStorage.clear(); vi.unstubAllGlobals(); vi.r
 it('previews a selected document, allows manual editing, and clears the file', async () => {
   const user = userEvent.setup()
   render(<OcrWorkspace t={key => key} />)
-  expect(screen.getByText('Image OCR')).toBeTruthy()
   expect((screen.getByRole('button', { name: 'Run OCR' }) as HTMLButtonElement).disabled).toBe(true)
   expect((screen.getByRole('button', { name: 'Download Markdown' }) as HTMLButtonElement).disabled).toBe(true)
   await user.upload(screen.getByLabelText('Choose a document'), new File(['sample'], 'scan.png', { type: 'image/png' }))
@@ -37,35 +35,69 @@ it('rejects files larger than the configured limit', async () => {
   expect(screen.getByText('No document selected')).toBeTruthy()
 })
 
-
-it('uploads the selected image with the session token and displays OCR text', async () => {
+it('uploads with the session token and labels editable sample Markdown', async () => {
   const user = userEvent.setup()
-  sessionStorage.setItem(TOKEN_KEY, 'test-token')
+  sessionStorage.setItem('eke-ops-access-token-v1', 'test')
+  const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => ({
+    ok: true, json: async () => ({ markdown: '# Sample', engine: 'mock', pages: 2, is_mock: true }),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<OcrWorkspace t={key => key} />)
+  const file = new File(['pdf'], 'scan.pdf', { type: 'application/pdf' })
+  await user.upload(screen.getByLabelText('Choose a document'), file)
+  await user.click(screen.getByRole('button', { name: 'Run OCR' }))
+  const [url, options] = fetchMock.mock.calls[0]
+  expect(url).toMatch(/\/ocr\/markdown$/)
+  expect(options.method).toBe('POST')
+  expect(options.headers).toEqual({ Authorization: 'Bearer test' })
+  expect((options.body as FormData).get('file')).toBe(file)
+  expect(await screen.findByText(/Sample result/)).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Sample' })).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  await user.type(screen.getByDisplayValue('# Sample'), ' edit')
+  expect(screen.getByDisplayValue('# Sample edit')).toBeTruthy()
+})
+
+it('sends images to the recognize endpoint and shows the text', async () => {
+  const user = userEvent.setup()
+  sessionStorage.setItem('eke-ops-access-token-v1', 'test')
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ text: 'Recognized text' }) })
   vi.stubGlobal('fetch', fetchMock)
   render(<OcrWorkspace t={key => key} />)
   await user.upload(screen.getByLabelText('Choose a document'), new File(['scan'], 'scan.png', { type: 'image/png' }))
   await user.click(screen.getByRole('button', { name: 'Run OCR' }))
-  expect((screen.getByLabelText('Markdown result') as HTMLTextAreaElement).value).toBe('Recognized text')
-  expect(fetchMock).toHaveBeenCalledWith('/api/ocr/recognize', expect.objectContaining({ method: 'POST', headers: { Authorization: 'Bearer test-token' }, body: expect.any(FormData) }))
+  expect(fetchMock.mock.calls[0][0]).toMatch(/\/ocr\/recognize$/)
+  expect((await screen.findByRole('article')).textContent).toBe('Recognized text')
 })
 
-it('keeps PDF preview but disables recognition', async () => {
+it('allows retry after a failure and cancels when the file is removed', async () => {
   const user = userEvent.setup()
+  sessionStorage.setItem('eke-ops-access-token-v1', 'test')
+  const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 503 })
+    .mockImplementationOnce(() => new Promise(() => {}))
+  vi.stubGlobal('fetch', fetchMock)
   render(<OcrWorkspace t={key => key} />)
-  await user.upload(screen.getByLabelText('Choose a document'), new File(['pdf'], 'scan.pdf', { type: 'application/pdf' }))
-  expect((screen.getByRole('button', { name: 'Run OCR' }) as HTMLButtonElement).disabled).toBe(true)
-  expect(screen.getByText('OCR currently supports images only; PDFs can still be previewed.')).toBeTruthy()
+  await user.upload(screen.getByLabelText('Choose a document'), new File(['x'], 'scan.png', { type: 'image/png' }))
+  const run = screen.getByRole('button', { name: 'Run OCR' }) as HTMLButtonElement
+  await user.click(run)
+  expect(screen.getByRole('alert').textContent).toContain('unavailable')
+  await user.click(run)
+  expect(run.disabled).toBe(true)
+  await user.click(screen.getByRole('button', { name: 'Remove file' }))
+  expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(true)
 })
 
-it('reports unavailable OCR without overwriting manually edited text', async () => {
+it('preserves Markdown across views and renders tables without loading remote images', async () => {
   const user = userEvent.setup()
-  sessionStorage.setItem(TOKEN_KEY, 'test-token')
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
   render(<OcrWorkspace t={key => key} />)
-  await user.upload(screen.getByLabelText('Choose a document'), new File(['scan'], 'scan.png', { type: 'image/png' }))
-  await user.type(screen.getByLabelText('Markdown result'), 'Draft')
-  await user.click(screen.getByRole('button', { name: 'Run OCR' }))
-  expect(screen.getByRole('alert').textContent).toBe('OCR engine is unavailable.')
-  expect((screen.getByLabelText('Markdown result') as HTMLTextAreaElement).value).toBe('Draft')
+  const source = '<!-- page 1 -->\n\n| Item | Total |\n| --- | ---: |\n| Paper | **750** |\n\n![scan](https://example.com/a.png)'
+  await user.click(screen.getByLabelText('Markdown result'))
+  await user.paste(source)
+  await user.click(screen.getByRole('button', { name: 'View' }))
+  expect(screen.getByRole('columnheader', { name: 'Total' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: '750' }).querySelector('strong')).toBeTruthy()
+  expect(screen.queryByRole('img')).toBeNull()
+  expect(screen.getByRole('article').textContent).not.toContain('page 1')
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  expect((screen.getByLabelText('Markdown result') as HTMLTextAreaElement).value).toBe(source)
 })

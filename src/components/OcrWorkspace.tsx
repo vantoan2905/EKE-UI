@@ -1,7 +1,9 @@
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { ArrowDownToLine, Check, Copy, FileImage, FileText, FileUp, ScanText, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { API_BASE_URL, TOKEN_KEY } from '../lib/auth'
 import type { TranslationKey } from '../lib/i18n'
-import { OcrError, recognizeImage } from '../lib/ocr'
 
 type Translator = (key: TranslationKey) => string
 const MAX_FILE_SIZE = 25 * 1024 * 1024
@@ -11,14 +13,12 @@ export function OcrWorkspace({ t }: { t: Translator }) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [content, setContent] = useState('')
+  const [previewMode, setPreviewMode] = useState(false)
   const [zoom, setZoom] = useState(100)
   const [error, setError] = useState<TranslationKey | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
   const [dragging, setDragging] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  const request = useRef<AbortController | null>(null)
-  const [running, setRunning] = useState(false)
-  useEffect(() => () => { request.current?.abort() }, [])
 
   useEffect(() => {
     if (!file) { setPreview(''); return }
@@ -27,13 +27,80 @@ export function OcrWorkspace({ t }: { t: Translator }) {
     return () => URL.revokeObjectURL(url)
   }, [file])
 
+  const request = useRef<AbortController | null>(null)
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<{ engine: string; pages: number; is_mock: boolean } | null>(null)
+  useEffect(() => () => request.current?.abort(), [])
+
+  function resetRequest() {
+    request.current?.abort()
+    request.current = null
+    setRunning(false)
+    setResult(null)
+    setPreviewMode(false)
+  }
+
+  async function runOcr() {
+    if (!file || request.current) return
+    const token = sessionStorage.getItem(TOKEN_KEY)
+    if (!token) { setError('Sign in again to run OCR.'); return }
+    if (content && !window.confirm(t('Replace the current Markdown with the OCR result?'))) return
+    const controller = new AbortController()
+    request.current = controller
+    setRunning(true)
+    setError(null)
+    const body = new FormData()
+    body.append('file', file)
+    try {
+      const isImageFile = IMAGE_TYPES.includes(file.type)
+      const response = await fetch(`${API_BASE_URL}/ocr/${isImageFile ? 'recognize' : 'markdown'}`, {
+        method: 'POST', headers: { Authorization: `Bearer ${token}` }, body, signal: controller.signal,
+      })
+      if (controller.signal.aborted) return
+      if (!response.ok) {
+        const errors: Record<number, TranslationKey> = {
+          401: 'Sign in again to run OCR.',
+          413: 'The file must be 25 MB or smaller.',
+          415: 'Choose a PDF, PNG, JPEG, or WebP file.',
+          422: 'Unable to read this document.',
+          503: 'OCR is unavailable. Try again later.',
+        }
+        setError(errors[response.status] ?? 'OCR failed. Please try again.')
+        return
+      }
+      const data = await response.json()
+      if (controller.signal.aborted) return
+      if (isImageFile) {
+        if (typeof data?.text !== 'string') throw new Error('Invalid OCR response')
+        setContent(data.text)
+        setPreviewMode(Boolean(data.text.trim()))
+        setResult(null)
+        setCopyState('idle')
+        return
+      }
+      if (typeof data.markdown !== 'string' || typeof data.is_mock !== 'boolean'
+        || typeof data.engine !== 'string' || !Number.isInteger(data.pages)) throw new Error('Invalid OCR response')
+      setContent(data.markdown)
+      setPreviewMode(Boolean(data.markdown.trim()))
+      setResult({ engine: data.engine, pages: data.pages, is_mock: data.is_mock })
+      setCopyState('idle')
+    } catch {
+      if (!controller.signal.aborted) setError('OCR failed. Please try again.')
+    } finally {
+      if (request.current === controller) {
+        request.current = null
+        setRunning(false)
+      }
+    }
+  }
+
   function selectFile(next: File | undefined) {
     if (!next) return
     const isPdf = next.type === 'application/pdf' || (next.type === '' && next.name.toLowerCase().endsWith('.pdf'))
     const isImage = IMAGE_TYPES.includes(next.type)
     if (!isPdf && !isImage) { setError('Choose a PDF, PNG, JPEG, or WebP file.'); return }
     if (next.size > MAX_FILE_SIZE) { setError('The file must be 25 MB or smaller.'); return }
-    request.current?.abort(); request.current = null; setRunning(false)
+    resetRequest()
     setFile(next); setContent(''); setZoom(100); setError(null); setCopyState('idle')
   }
   function onFile(event: ChangeEvent<HTMLInputElement>) {
@@ -43,23 +110,7 @@ export function OcrWorkspace({ t }: { t: Translator }) {
   function onDrop(event: DragEvent<HTMLDivElement>) {
     event.preventDefault(); setDragging(false); selectFile(event.dataTransfer.files[0])
   }
-  function clearFile() { request.current?.abort(); request.current = null; setRunning(false); setFile(null); setContent(''); setError(null); setZoom(100); setCopyState('idle') }
-  async function runOcr() {
-    if (!file || !IMAGE_TYPES.includes(file.type) || running) return
-    const current = new AbortController()
-    request.current = current
-    setRunning(true); setError(null); setCopyState('idle')
-    try {
-      const text = await recognizeImage(file, current.signal)
-      if (request.current === current) setContent(text)
-    } catch (cause) {
-      if (!current.signal.aborted && request.current === current) {
-        setError(cause instanceof OcrError && cause.status === 401 ? 'Your session expired. Please sign in again.' : cause instanceof OcrError && cause.status === 503 ? 'OCR engine is unavailable.' : 'Unable to recognize this image. Please try again.')
-      }
-    } finally {
-      if (request.current === current) { request.current = null; setRunning(false) }
-    }
-  }
+  function clearFile() { resetRequest(); setFile(null); setContent(''); setError(null); setZoom(100); setCopyState('idle') }
   async function copyContent() {
     try { await navigator.clipboard.writeText(content); setCopyState('copied') } catch { setCopyState('error') }
   }
@@ -76,11 +127,10 @@ export function OcrWorkspace({ t }: { t: Translator }) {
   return <section className="ocr-workspace" aria-label={t('OCR workspace')}>
     <header className="ocr-heading">
       <div className="ocr-heading-title"><ScanText size={18} aria-hidden="true"/><h1>{t('OCR workspace')}</h1></div>
-      <div className="ocr-heading-actions"><span className="ocr-status"><span className="ocr-status-dot"/><span className="ocr-status-label">{t(running ? 'Recognizing image...' : 'Image OCR')}</span></span><button className="ocr-primary" type="button" onClick={() => input.current?.click()}><FileUp size={16}/>{t(file ? 'Replace file' : 'Choose file')}</button><button className="ocr-run" type="button" disabled={!file || !IMAGE_TYPES.includes(file.type) || running} onClick={runOcr} aria-label={t('Run OCR')}><ScanText size={16}/><span>{t(running ? 'Recognizing image...' : 'Run OCR')}</span></button></div>
+      <div className="ocr-heading-actions">{running && <span role="status" className="ocr-status">{t('Running OCR…')}</span>}<button className="ocr-primary" type="button" onClick={() => input.current?.click()}><FileUp size={16}/>{t(file ? 'Replace file' : 'Choose file')}</button><button className="ocr-run" type="button" disabled={!file || running} onClick={runOcr} aria-label={t('Run OCR')}><ScanText size={16}/><span>{t('Run OCR')}</span></button></div>
       <input ref={input} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" onChange={onFile} aria-label={t('Choose a document')} hidden/>
     </header>
     {error && <p className="ocr-error" role="alert">{t(error)}</p>}
-    {file && !isImage && <p className="ocr-error" role="status">{t('OCR currently supports images only; PDFs can still be previewed.')}</p>}
     <div className="ocr-panels">
       <section className="ocr-panel ocr-source" aria-label={t('Document preview')}>
         <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon"><FileText size={16}/></span><strong>{t('Original document')}</strong></div><span className="ocr-format">{file ? (isImage ? t('IMAGE') : 'PDF') : t('NO FILE')}</span></div>
@@ -91,9 +141,25 @@ export function OcrWorkspace({ t }: { t: Translator }) {
       </section>
       <section className="ocr-panel ocr-output" aria-label={t('OCR result')}>
         <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon ocr-icon-result"><ScanText size={16}/></span><strong>{t('Extracted content')}</strong></div><div className="ocr-actions"><button type="button" onClick={copyContent} disabled={!content.trim()} aria-label={t('Copy result')}>{copyState === 'copied' ? <Check size={15}/> : <Copy size={15}/>}<span>{t(copyState === 'copied' ? 'Copied' : 'Copy')}</span></button><button type="button" onClick={downloadContent} disabled={!content.trim()} aria-label={t('Download Markdown')}><ArrowDownToLine size={15}/><span>{t('Export')}</span></button></div></div>
-        <div className="ocr-tabs"><span className="ocr-tab-active">Markdown</span><span>{t('Editable')}</span></div>
-        <div className="ocr-editor-wrap"><textarea aria-label={t('Markdown result')} disabled={running} value={content} onChange={event => { setContent(event.target.value); setCopyState('idle') }} placeholder={t('OCR results will appear here. You can also enter Markdown manually.')} spellCheck={false}/></div>
-        <div className="ocr-panel-footer"><span>{t('Manual editing available')}</span><span>{content.length} {t('characters')}</span></div>
+        <div className="ocr-tabs" role="group" aria-label="Markdown">
+          <button type="button" aria-pressed={previewMode} onClick={() => setPreviewMode(true)} disabled={!content.trim()}>{t('View')}</button>
+          <button type="button" aria-pressed={!previewMode} onClick={() => setPreviewMode(false)}>{t('Edit')}</button>
+        </div>
+        <div className="ocr-editor-wrap">
+          {previewMode ? (
+            <article className="ocr-markdown" aria-label={t('Markdown preview')} tabIndex={0}>
+              <Markdown remarkPlugins={[remarkGfm]} skipHtml components={{
+                img: ({ alt }) => <span>{alt}</span>,
+                a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
+              }}>{content}</Markdown>
+            </article>
+          ) : (
+            <textarea readOnly={running} aria-label={t('Markdown result')} value={content}
+              onChange={event => { setContent(event.target.value); setCopyState('idle') }}
+              placeholder={t('OCR results will appear here. You can also enter Markdown manually.')} spellCheck={false}/>
+          )}
+        </div>
+        <div className="ocr-panel-footer"><span role="status">{result ? <>{result.is_mock && <strong>{t('Sample result')} · </strong>}{result.engine} · {t('Pages')} {result.pages}</> : t('Manual editing available')}</span><span>{content.length} {t('characters')}</span></div>
         {copyState === 'error' && <p className="ocr-copy-error" role="alert">{t('Unable to copy. Please copy the text manually.')}</p>}
       </section>
     </div>
