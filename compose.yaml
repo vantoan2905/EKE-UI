@@ -5,9 +5,11 @@ services:
       args:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api}
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-api:8000}
+      API_UPSTREAM: ${API_UPSTREAM:?Set API_UPSTREAM in .env}
+      FRONTEND_CONTAINER_PORT: ${FRONTEND_CONTAINER_PORT:?Set FRONTEND_CONTAINER_PORT in .env}
+      NGINX_RESOLVER: ${NGINX_RESOLVER:?Set NGINX_RESOLVER in .env}
     ports:
-      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-5173}:80"
+      - "${FRONTEND_BIND_ADDRESS:?Set FRONTEND_BIND_ADDRESS in .env}:${FRONTEND_PORT:?Set FRONTEND_PORT in .env}:${FRONTEND_CONTAINER_PORT}"
     networks: [eke-network]
 
 networks:

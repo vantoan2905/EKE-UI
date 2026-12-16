@@ -52,7 +52,7 @@ npm install
 npm run dev
 ```
 
-Open the address printed by Vite (default: http://127.0.0.1:5173). Vite reads `frontend/.env` and forwards `/api` to `VITE_API_PROXY_TARGET`. Alternatively, run both projects and PostgreSQL from the repository root using Compose.
+Open the address printed by Vite (default: http://127.0.0.1:5173). Vite reads `FRONTEND_BIND_ADDRESS`, `FRONTEND_PORT` and `FRONTEND_PREVIEW_PORT` from `.env` and forwards `/api` to `VITE_API_PROXY_TARGET`. Alternatively, run both projects and PostgreSQL from the repository root using Compose.
 
 ```bash
 npm run test
@@ -74,11 +74,11 @@ VITE_API_BASE_URL=https://api.example.com npm run build
 
 The URL is embedded in the build. Set `CORS_ALLOWED_ORIGINS` on the backend to the frontend's exact origin. No secret should be stored in a `VITE_` variable because it is included in browser code.
 
-To build and run the frontend image with a direct backend URL:
+The Nginx template reads `FRONTEND_CONTAINER_PORT`, `NGINX_RESOLVER` and `API_UPSTREAM` from the container environment. With the example ports, build and run the frontend image with a direct backend URL as follows.
 
 ```bash
 docker build --build-arg VITE_API_BASE_URL=https://api.example.com -t eke-ops-frontend .
-docker run -d --name eke-ops-frontend -p 5173:80 eke-ops-frontend
+docker run -d --name eke-ops-frontend --env-file .env -p 5173:80 eke-ops-frontend
 ```
 
 For same-origin `/api` requests, build with the default `/api` value and set `API_UPSTREAM` on the frontend container to the backend's reachable `host:port` (HTTP). The frontend Compose configuration defaults to `api:8000`. The `npm run preview` command serves a static build and does not provide the Vite development proxy.
