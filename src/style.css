@@ -338,6 +338,23 @@ html,body,#root{min-width:0;max-width:100%} .app-shell{min-width:0}.main-area{co
 .ocr-heading-title{display:flex;align-items:center;gap:9px;min-width:0;color:#718db0}
 .ocr-heading h1{margin:0;color:#253247;font-size:clamp(16px,1.5vw,21px);line-height:1.2;letter-spacing:-.025em;white-space:nowrap}
 .ocr-heading-actions,.ocr-actions,.ocr-file-controls{display:flex;align-items:center;gap:8px;flex:none}
+.ocr-heading{flex-wrap:wrap}
+.ocr-heading-actions{flex-wrap:wrap;max-width:100%}
+.ocr-model{display:flex;align-items:center;gap:7px;color:var(--muted-foreground);font-size:12px;font-weight:600}
+.ocr-model select{min-height:37px;padding:0 8px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--foreground);font:inherit}
+.ocr-model select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.ocr-markdown .ocr-result-image{display:block;max-width:100%;height:auto;margin:12px auto}
+.ocr-markdown [data-ocr-source]{cursor:pointer}
+.ocr-markdown [data-ocr-source]:hover,.ocr-markdown [data-ocr-source]:focus-visible{outline:2px solid #6f9ed9;outline-offset:2px;border-radius:3px}
+.ocr-pdf-location{display:flex;flex-direction:column;width:100%;min-height:0;color:var(--foreground)}
+.ocr-pdf-location-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:var(--card);font-size:12px}
+.ocr-pdf-location-toolbar button{padding:4px 8px;border:1px solid var(--border);border-radius:6px;color:var(--primary)}
+.ocr-pdf-location-scroll{flex:1;min-height:0;overflow:auto;padding:8px}
+.ocr-pdf-location-scroll p,.ocr-pdf-location-loading{padding:8px;font-size:12px}
+.ocr-pdf-location-page{position:relative;width:min(100%,900px);margin:auto;background:white;box-shadow:0 4px 12px #33486624}
+.ocr-pdf-location-page canvas{display:block;width:100%;height:auto}
+.ocr-pdf-highlight{position:absolute;box-sizing:border-box;pointer-events:none;border:2px solid #b45309;background:#facc1540;border-radius:2px}
+.ocr-markdown .katex-display{overflow-x:auto;overflow-y:hidden;padding-block:4px}
 .ocr-status{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(232,220,196,.9);border-radius:9px;background:rgba(255,250,238,.7);color:#9a8051;font-size:11px;font-weight:600;white-space:nowrap}
 .ocr-status-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#d2a75d}
 .ocr-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:37px;padding:0 13px;border:0;border-radius:9px;background:#25334b;color:#fff;font-size:12px;font-weight:600;white-space:nowrap}

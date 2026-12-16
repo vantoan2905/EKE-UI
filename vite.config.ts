@@ -1,4 +1,7 @@
 /// <reference types="vitest/config" />
+import { cpSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -8,6 +11,8 @@ import tailwindcss from '@tailwindcss/vite'
 const nodeVersion = (globalThis as { process?: { versions: { node: string } } }).process?.versions.node ?? '0'
 const nodeMajor = Number(nodeVersion.split('.')[0])
 const testExecArgv = nodeMajor >= 25 ? ['--no-experimental-webstorage'] : []
+const pdfAssets = ['cmaps', 'iccs', 'standard_fonts', 'wasm']
+const pdfPackage = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'))
 
 export default defineConfig(({ mode, command, isPreview }) => {
   const envDir = decodeURIComponent(new URL('.', import.meta.url).pathname)
@@ -25,7 +30,19 @@ export default defineConfig(({ mode, command, isPreview }) => {
     }
   }
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(), tailwindcss(),
+      {
+        name: 'pdfjs-assets',
+        apply: 'build',
+        writeBundle({ dir }) {
+          if (!dir) return
+          for (const folder of pdfAssets) {
+            cpSync(join(pdfPackage, folder), join(dir, 'pdfjs', folder), { recursive: true })
+          }
+        },
+      },
+    ],
     test: { poolOptions: { forks: { execArgv: testExecArgv }, threads: { execArgv: testExecArgv } } },
     server: {
       host,

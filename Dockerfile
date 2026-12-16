@@ -8,5 +8,6 @@ COPY . .
 RUN npm run build
 
 FROM nginx:alpine
+ENV API_PROXY_READ_TIMEOUT=300s
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
