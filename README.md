@@ -103,4 +103,12 @@ Choose **Work management** in the navigation to create, update or delete tasks, 
 
 Choose **OCR workspace** in the top navigation to preview a local PDF or image beside an editable Markdown result. PDF, PNG, JPEG and WebP files up to 25 MB are supported. Results open in **View** with formatted headings, tables, lists and LaTeX formulas. Extracted images load from the authenticated API using the image URLs in the OCR response. The editor and Markdown download preserve the source and its relative image references. Choose **Edit** to change the Markdown, then **View** to preview your changes. Copy and export use the latest Markdown. Selecting a file previews it locally. **OCR model** loads the catalog from the backend, shows the registered count, and disables modes that are incompatible with the selected file or missing their runtime. **Automatic** uses the server default. **Run OCR** sends PDFs and images to the authenticated `POST /ocr/markdown` endpoint under the configured API base. Start the stack with the `EKE-Server/compose.gpu.yaml` override to use MinerU. The result footer shows the engine and page count. The mock engine labels its output **Sample result**. For long jobs behind Docker's Nginx proxy, adjust `API_PROXY_READ_TIMEOUT` in `.env`.
 
+After OCR, open **Structured data** and select **Extract fields** to send the
+current Markdown to the configured local SLM. Review the proposed values and
+their quoted evidence. When PDF source locations are available, selecting a
+field opens the corresponding page and highlights the source block. **Export
+JSON** downloads the fields, model, evidence offsets and available page
+locations. Editing the Markdown invalidates the previous extraction result.
+The SLM service is enabled through the backend's `compose.slm.yaml` override.
+
 The top navigation includes five default shortcuts. Open **All features** to launch available functions and pin or unpin shortcuts; the selection is saved in the browser. When shortcuts exceed the available space, use the arrow buttons, drag with a mouse, or scroll horizontally with a touchpad or touchscreen.

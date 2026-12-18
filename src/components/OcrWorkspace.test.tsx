@@ -211,6 +211,49 @@ it('allows retry after a failure and cancels when the file is removed', async ()
   expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(true)
 })
 
+it('extracts structured fields, highlights the source PDF, and invalidates data after an edit', async () => {
+  const user = userEvent.setup()
+  sessionStorage.setItem('eke-ops-access-token-v1', 'test')
+  const evidence = 'Total: 750 VND'
+  const markdown = '# Invoice 📄\n\n' + evidence
+  const start = markdown.indexOf('750 VND')
+  const fetchMock = vi.fn(async (url: string, _options: RequestInit) => url.endsWith('/ocr/extract') ? {
+    ok: true, json: async () => ({
+      model: 'local-model', discarded: 1,
+      fields: [{ name: 'total', value: '750 VND', evidence, start, end: markdown.length }],
+    }),
+  } : {
+    ok: true, json: async () => ({
+      markdown, engine: 'mineru', pages: 2, is_mock: false,
+      source_locations: [{ start: markdown.indexOf(evidence), end: markdown.length, page: 2, bbox: [0.1, 0.5, 0.7, 0.6] }],
+    }),
+  })
+  stubOcrFetch(fetchMock)
+  render(<OcrWorkspace t={key => key} />)
+  await user.upload(screen.getByLabelText('Choose a document'), new File(['pdf'], 'invoice.pdf', { type: 'application/pdf' }))
+  await user.click(screen.getByRole('button', { name: 'Run OCR' }))
+  await screen.findByRole('heading', { name: 'Invoice 📄' })
+  await user.click(screen.getByRole('button', { name: 'Structured data' }))
+  await user.click(screen.getByRole('button', { name: 'Extract fields' }))
+  const field = await screen.findByRole('button', { name: /total, 750 VND/i })
+  const [url, options] = fetchMock.mock.calls[1]
+  expect(url).toMatch(/\/ocr\/extract$/)
+  expect(JSON.parse(options.body as string)).toEqual({ markdown })
+  expect(options.headers).toEqual({ Authorization: 'Bearer test', 'Content-Type': 'application/json' })
+  expect(screen.getByText('Unverified fields omitted (1)')).toBeTruthy()
+  await user.click(field)
+  expect(await screen.findByRole('img', { name: 'Highlighted source text' })).toBeTruthy()
+  expect(pdf.getPage).toHaveBeenLastCalledWith(2)
+  expect((screen.getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(false)
+  await user.click(screen.getByRole('button', { name: 'Edit' }))
+  expect((screen.getByLabelText('Markdown result') as HTMLTextAreaElement).value).toBe(markdown)
+  await user.type(screen.getByLabelText('Markdown result'), ' changed')
+  await user.click(screen.getByRole('button', { name: 'Structured data' }))
+  expect(screen.queryByRole('button', { name: /total, 750 VND/i })).toBeNull()
+  expect((screen.getByRole('button', { name: 'Export JSON' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByTitle('Uploaded PDF preview')).toBeTruthy()
+})
+
 it('preserves Markdown across views and renders tables without loading remote images', async () => {
   const user = userEvent.setup()
   render(<OcrWorkspace t={key => key} />)

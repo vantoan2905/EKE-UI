@@ -344,6 +344,18 @@ html,body,#root{min-width:0;max-width:100%} .app-shell{min-width:0}.main-area{co
 .ocr-model select{min-height:37px;padding:0 8px;border:1px solid var(--border);border-radius:9px;background:var(--card);color:var(--foreground);font:inherit}
 .ocr-model select:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 .ocr-markdown .ocr-result-image{display:block;max-width:100%;height:auto;margin:12px auto}
+.ocr-data-panel{display:flex;flex-direction:column;gap:12px;width:100%;min-width:0;min-height:0;overflow:auto;color:var(--foreground)}
+.ocr-data-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ocr-data-export{display:inline-flex;align-items:center;gap:6px;min-height:37px;padding:0 10px;border:1px solid var(--border);border-radius:9px;font-size:12px;color:var(--foreground)}
+.ocr-data-controls button:disabled{opacity:.5;cursor:not-allowed}
+.ocr-data-message,.ocr-data-model{margin:0;font-size:12px;line-height:1.5;color:var(--muted-foreground);overflow-wrap:anywhere}
+.ocr-data-fields{display:grid;gap:7px;min-width:0}
+.ocr-data-field{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card);text-align:left;min-width:0}
+.ocr-data-label{grid-column:1;font-size:11px;text-transform:none;color:var(--muted-foreground);overflow-wrap:anywhere}
+.ocr-data-field strong{grid-column:1;font-size:13px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.ocr-data-evidence{grid-column:1;font-size:11px;color:var(--muted-foreground);overflow-wrap:anywhere}
+.ocr-data-field small{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:4px;color:var(--primary);white-space:nowrap;font-size:10px}
+button.ocr-data-field:hover,button.ocr-data-field:focus-visible{border-color:#6f9ed9;outline:1px solid #6f9ed9}
 .ocr-markdown [data-ocr-source]{cursor:pointer}
 .ocr-markdown [data-ocr-source]:hover,.ocr-markdown [data-ocr-source]:focus-visible{outline:2px solid #6f9ed9;outline-offset:2px;border-radius:3px}
 .ocr-pdf-location{display:flex;flex-direction:column;width:100%;min-height:0;color:var(--foreground)}

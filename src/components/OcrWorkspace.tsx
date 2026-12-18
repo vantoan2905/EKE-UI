@@ -10,7 +10,9 @@ import { ArrowDownToLine, Check, Copy, FileImage, FileText, FileUp, ScanText, Sp
 import { API_BASE_URL, TOKEN_KEY } from '../lib/auth'
 import type { TranslationKey } from '../lib/i18n'
 import { OcrResultImage } from './OcrResultImage'
+import { OcrExtractionPanel } from './OcrExtractionPanel'
 import { findSourceLocation, readSourceLocations, type OcrSourceLocation } from './ocrSourceLocation'
+import { useOcrExtraction } from './useOcrExtraction'
 
 type Translator = (key: TranslationKey) => string
 const OcrPdfLocation = lazy(() => import('./OcrPdfLocation'))
@@ -78,7 +80,7 @@ export function OcrWorkspace({ t }: { t: Translator }) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [content, setContent] = useState('')
-  const [previewMode, setPreviewMode] = useState(false)
+  const [outputMode, setOutputMode] = useState<'view' | 'edit' | 'data'>('edit')
   const [zoom, setZoom] = useState(100)
   const [error, setError] = useState<TranslationKey | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'error'>('idle')
@@ -87,6 +89,7 @@ export function OcrWorkspace({ t }: { t: Translator }) {
   const [catalog, setCatalog] = useState<OcrCatalog | null>(null)
   const [catalogError, setCatalogError] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const extraction = useOcrExtraction()
 
   useEffect(() => {
     const token = sessionStorage.getItem(TOKEN_KEY)
@@ -149,7 +152,8 @@ export function OcrWorkspace({ t }: { t: Translator }) {
     setRunning(false)
     setResult(null)
     setLocation(null)
-    setPreviewMode(false)
+    setOutputMode('edit')
+    extraction.reset()
   }
 
   async function runOcr() {
@@ -157,6 +161,7 @@ export function OcrWorkspace({ t }: { t: Translator }) {
     const token = sessionStorage.getItem(TOKEN_KEY)
     if (!token) { setError('Sign in again to run OCR.'); return }
     if (content && !window.confirm(t('Replace the current Markdown with the OCR result?'))) return
+    extraction.reset()
     const controller = new AbortController()
     request.current = controller
     setRunning(true)
@@ -185,7 +190,7 @@ export function OcrWorkspace({ t }: { t: Translator }) {
       if (typeof data?.markdown !== 'string' || typeof data.is_mock !== 'boolean'
         || typeof data.engine !== 'string' || !Number.isInteger(data.pages)) throw new Error('Invalid OCR response')
       setContent(data.markdown)
-      setPreviewMode(Boolean(data.markdown.trim()))
+      setOutputMode(data.markdown.trim() ? 'view' : 'edit')
       setLocation(null)
       setResult({
         engine: data.engine, pages: data.pages, is_mock: data.is_mock, image_urls: data.image_urls,
@@ -276,23 +281,27 @@ export function OcrWorkspace({ t }: { t: Translator }) {
         <div className="ocr-panel-footer">{file ? <><div className="ocr-filename"><FileImage size={15}/><span title={file.name}>{file.name}</span><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small></div><div className="ocr-file-controls">{isImage && <><button type="button" aria-label={t('Zoom out')} onClick={() => setZoom(value => Math.max(50, value - 25))} disabled={zoom <= 50}><ZoomOut size={16}/></button><span>{zoom}%</span><button type="button" aria-label={t('Zoom in')} onClick={() => setZoom(value => Math.min(200, value + 25))} disabled={zoom >= 200}><ZoomIn size={16}/></button></>}<button type="button" aria-label={t('Remove file')} onClick={clearFile}><X size={16}/></button></div></> : <span>{t('No document selected')}</span>}</div>
       </section>
       <section className="ocr-panel ocr-output" aria-label={t('OCR result')}>
-        <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon ocr-icon-result"><ScanText size={16}/></span><strong>{t('Extracted content')}</strong></div><div className="ocr-actions"><button type="button" onClick={copyContent} disabled={!content.trim()} aria-label={t('Copy result')}>{copyState === 'copied' ? <Check size={15}/> : <Copy size={15}/>}<span>{t(copyState === 'copied' ? 'Copied' : 'Copy')}</span></button><button type="button" onClick={downloadContent} disabled={!content.trim()} aria-label={t('Download Markdown')}><ArrowDownToLine size={15}/><span>{t('Export')}</span></button></div></div>
-        <div className="ocr-tabs" role="group" aria-label="Markdown">
-          <button type="button" aria-pressed={previewMode} onClick={() => setPreviewMode(true)} disabled={!content.trim()}>{t('View')}</button>
-          <button type="button" aria-pressed={!previewMode} onClick={() => setPreviewMode(false)}>{t('Edit')}</button>
+        <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon ocr-icon-result"><ScanText size={16}/></span><strong>{t('Extracted content')}</strong></div>{outputMode !== 'data' && <div className="ocr-actions"><button type="button" onClick={copyContent} disabled={!content.trim()} aria-label={t('Copy result')}>{copyState === 'copied' ? <Check size={15}/> : <Copy size={15}/>}<span>{t(copyState === 'copied' ? 'Copied' : 'Copy')}</span></button><button type="button" onClick={downloadContent} disabled={!content.trim()} aria-label={t('Download Markdown')}><ArrowDownToLine size={15}/><span>{t('Export')}</span></button></div>}</div>
+        <div className="ocr-tabs" role="group" aria-label={t('OCR result')}>
+          <button type="button" aria-pressed={outputMode === 'view'} onClick={() => setOutputMode('view')} disabled={!content.trim()}>{t('View')}</button>
+          <button type="button" aria-pressed={outputMode === 'edit'} onClick={() => setOutputMode('edit')}>{t('Edit')}</button>
+          <button type="button" aria-pressed={outputMode === 'data'} onClick={() => setOutputMode('data')} disabled={running || !content.trim()}>{t('Structured data')}</button>
         </div>
         <div className="ocr-editor-wrap">
-          {previewMode ? (
+          {outputMode === 'view' && (
             <article className="ocr-markdown" aria-label={t('Markdown preview')} tabIndex={0}>
               <Markdown remarkPlugins={[remarkGfm, remarkMath]}
                 rehypePlugins={[rehypeRaw, [rehypeSanitize, MARKDOWN_SCHEMA], rehypeKatex]}
                 components={markdownComponents}>{content}</Markdown>
             </article>
-          ) : (
+          )}
+          {outputMode === 'edit' && (
             <textarea readOnly={running} aria-label={t('Markdown result')} value={content}
-              onChange={event => { setContent(event.target.value); setLocation(null); setCopyState('idle') }}
+              onChange={event => { setContent(event.target.value); setLocation(null); setCopyState('idle'); extraction.reset() }}
               placeholder={t('OCR results will appear here. You can also enter Markdown manually.')} spellCheck={false}/>
           )}
+          {outputMode === 'data' && <OcrExtractionPanel extraction={extraction} markdown={content}
+            filename={file?.name} locations={locations} locate={setLocation} disabled={running} t={t}/>}
         </div>
         <div className="ocr-panel-footer"><span role="status">{result ? <>{result.is_mock && <strong>{t('Sample result')} · </strong>}{result.engine} · {t('Pages')} {result.pages}</> : t('Manual editing available')}</span><span>{content.length} {t('characters')}</span></div>
         {copyState === 'error' && <p className="ocr-copy-error" role="alert">{t('Unable to copy. Please copy the text manually.')}</p>}
