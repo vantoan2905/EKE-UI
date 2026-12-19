@@ -1,17 +1,17 @@
-import Markdown, { type Components, type ExtraProps } from 'react-markdown'
+import Markdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import rehypeRaw from 'rehype-raw'
-import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
-import { createElement, lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type HTMLAttributes } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
 import { ArrowDownToLine, Check, Copy, FileImage, FileText, FileUp, ScanText, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { API_BASE_URL, TOKEN_KEY } from '../lib/auth'
 import type { TranslationKey } from '../lib/i18n'
-import { OcrResultImage } from './OcrResultImage'
+import { MARKDOWN_SCHEMA, ocrMarkdownComponents } from './ocrMarkdown'
 import { OcrExtractionPanel } from './OcrExtractionPanel'
-import { findSourceLocation, readSourceLocations, type OcrSourceLocation } from './ocrSourceLocation'
+import { readSourceLocations, type OcrSourceLocation } from './ocrSourceLocation'
 import { useOcrExtraction } from './useOcrExtraction'
 
 type Translator = (key: TranslationKey) => string
@@ -26,57 +26,12 @@ const OCR_MODE_LABELS: Record<string, TranslationKey | undefined> = {
 }
 type OcrMode = { name: string; installed: boolean; file_types: string[] }
 type OcrCatalog = { count: number; modes: OcrMode[] }
-const MARKDOWN_SCHEMA = {
-  ...defaultSchema,
-  attributes: {
-    ...defaultSchema.attributes,
-    code: [['className', /^language-./, 'math-inline', 'math-display']],
-  },
-}
-
 function supportsFile(mode: OcrMode | undefined, file: File) {
   const fileType = IMAGE_TYPES.includes(file.type) ? 'image' : 'pdf'
   return !mode?.file_types.length || mode.file_types.includes(fileType)
 }
 
-type SourceTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p' | 'li' | 'pre' | 'table' | 'small'
-
-function sourceBlock(
-  Tag: SourceTag,
-  locations: OcrSourceLocation[] | undefined,
-  locate: (location: OcrSourceLocation) => void,
-  label: string,
-) {
-  return function SourceBlock({ node, ...props }: HTMLAttributes<HTMLElement> & ExtraProps) {
-    const start = node?.position?.start.offset
-    const end = node?.position?.end.offset
-    const location = locations && start !== undefined && end !== undefined
-      ? findSourceLocation(locations, start, end) : undefined
-    if (!location) return createElement(Tag, props)
-    const interactive: HTMLAttributes<HTMLElement> & { 'data-ocr-source': string } = {
-      ...props,
-      'data-ocr-source': '',
-      'aria-description': label,
-      tabIndex: 0,
-      title: label,
-      onClick: event => {
-        if (event.target instanceof Element && event.target.closest('a, button')) return
-        if (window.getSelection()?.toString().trim()) return
-        event.stopPropagation()
-        locate(location)
-      },
-      onKeyDown: event => {
-        if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
-        event.preventDefault()
-        event.stopPropagation()
-        locate(location)
-      },
-    }
-    return createElement(Tag, interactive)
-  }
-}
-
-export function OcrWorkspace({ t }: { t: Translator }) {
+export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: File, engine: string, runId?: string, openChat?: boolean, reviewMarkdown?: string) => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [content, setContent] = useState('')
@@ -127,24 +82,16 @@ export function OcrWorkspace({ t }: { t: Translator }) {
   const [result, setResult] = useState<{
     engine: string; pages: number; is_mock: boolean; image_urls?: Record<string, string>;
     markdown: string; source_locations: OcrSourceLocation[]
+    ocr_run_id?: string
   } | null>(null)
   useEffect(() => () => request.current?.abort(), [])
   const isImage = file ? IMAGE_TYPES.includes(file.type) : false
   const locations = !isImage && result?.markdown === content ? result.source_locations : undefined
   const imageUrls = result?.image_urls
-  const markdownComponents = useMemo<Components>(() => {
-    const block = (tag: SourceTag) => sourceBlock(tag, locations, setLocation, t('Show this text in the original PDF'))
-    return {
-      h1: block('h1'), h2: block('h2'), h3: block('h3'), h4: block('h4'),
-      h5: block('h5'), h6: block('h6'), p: block('p'), li: block('li'),
-      pre: block('pre'), table: block('table'), small: block('small'),
-      img: ({ alt, src }) => {
-        const name = typeof src === 'string' ? src.replace(/^\.\//, '') : ''
-        return <OcrResultImage alt={alt || t('OCR image')} path={imageUrls?.[name]} />
-      },
-      a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
-    }
-  }, [imageUrls, locations, t])
+  const markdownComponents = useMemo(
+    () => ocrMarkdownComponents(locations, imageUrls, setLocation, t),
+    [imageUrls, locations, t],
+  )
 
   function resetRequest() {
     request.current?.abort()
@@ -169,7 +116,10 @@ export function OcrWorkspace({ t }: { t: Translator }) {
     const body = new FormData()
     body.append('file', file)
     try {
-      const query = mode ? `?${new URLSearchParams({ engine: mode })}` : ''
+      const parameters = new URLSearchParams()
+      if (mode) parameters.set('engine', mode)
+      if (onSave) parameters.set('persist', 'true')
+      const query = parameters.size ? `?${parameters}` : ''
       const response = await fetch(`${API_BASE_URL}/ocr/markdown${query}`, {
         method: 'POST', headers: { Authorization: `Bearer ${token}` }, body, signal: controller.signal,
       })
@@ -195,6 +145,7 @@ export function OcrWorkspace({ t }: { t: Translator }) {
       setResult({
         engine: data.engine, pages: data.pages, is_mock: data.is_mock, image_urls: data.image_urls,
         markdown: data.markdown, source_locations: readSourceLocations(data.source_locations, data.markdown.length, data.pages),
+        ocr_run_id: typeof data.ocr_run_id === 'string' ? data.ocr_run_id : undefined,
       })
       setCopyState('idle')
     } catch {
@@ -242,6 +193,10 @@ export function OcrWorkspace({ t }: { t: Translator }) {
       <div className="ocr-heading-title"><ScanText size={18} aria-hidden="true"/><h1>{t('OCR workspace')}</h1></div>
       <div className="ocr-heading-actions">
         {running && <span role="status" className="ocr-status">{t('Running OCR…')}</span>}
+        {file && result && onSave && <>
+          <button className="ocr-primary" type="button" disabled={running} onClick={() => onSave(file, result.engine, result.ocr_run_id, false, content === result.markdown ? undefined : content)}>{t('Save to library')}</button>
+          {!isImage && <button className="ocr-primary" type="button" disabled={running} onClick={() => onSave(file, result.engine, result.ocr_run_id, true, content === result.markdown ? undefined : content)}>{t('Chat with PDF')}</button>}
+        </>}
         <label className="ocr-model">
           <span>{t('OCR model')}{catalog && <small aria-hidden="true"> ({catalog.count})</small>}</span>
           <select value={mode} disabled={running} onChange={event => {

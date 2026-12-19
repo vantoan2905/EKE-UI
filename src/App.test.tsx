@@ -21,6 +21,7 @@ beforeEach(() => {
       return { ok: true, status: 200, json: async () => ({ access_token: 'test-token', user: account }) }
     }
     if (url === '/api/auth/me') return { ok: true, status: 200, json: async () => ({ id: 'account', email: 'test@example.com', display_name: localStorage.getItem('eke-ops-demo-session-v1') || 'Minh' }) }
+    if (url === '/api/identity/me') return { ok: false, status: 403 }
     if (url === '/api/auth/logout') return { ok: true, status: 204 }
     if (url === '/api/auth/forgot-password') return { ok: true, status: 202, json: async () => ({ detail: 'issued' }) }
     if (url === '/api/auth/reset-password') return { ok: true, status: 200, json: async () => ({ detail: 'updated' }) }
@@ -173,13 +174,13 @@ it('deletes only the selected conversation and clears the current view', async (
   expect(screen.getByRole('button', { name: 'First question' })).toBeTruthy()
 })
 
-it('navigates between chat and the document placeholder without losing the conversation', async () => {
+it('navigates between chat and the document library without losing the conversation', async () => {
   seedSession()
   const user = userEvent.setup()
   await renderApp()
   await user.type(screen.getByLabelText('Enter your question'), 'Atlas{enter}')
   await user.click(screen.getByRole('button', { name: 'Document management' }))
-  expect(screen.getByRole('heading', { name: 'Documents are not connected yet' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Document Library' })).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Document management' }).getAttribute('aria-current')).toBe('page')
   await user.click(screen.getByRole('button', { name: 'Back to chat' }))
   expect(screen.getByText(/Atlas is a fictional project/)).toBeTruthy()
@@ -225,7 +226,7 @@ it('shows the document sidebar instead of chat history when navigating to docume
   expect(screen.queryByRole('button', { name: 'New conversation' })).toBeNull()
   expect(screen.queryByRole('navigation', { name: 'Conversation history' })).toBeNull()
   expect(screen.getByText('Document library')).toBeTruthy()
-  expect(screen.getByText('Connect the backend to browse documents.')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Knowledge Graph' })).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Chat' }))
   expect(screen.getByRole('button', { name: 'A conversation' })).toBeTruthy()
 })
@@ -298,7 +299,7 @@ it('shows an employee dashboard and navigates via quick actions', async () => {
   expect(screen.getByText('Questions asked')).toBeTruthy()
   expect(screen.getByText('Asked a question about Atlas')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Open documents' }))
-  expect(screen.getByRole('heading', { name: 'Documents are not connected yet' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Document Library' })).toBeTruthy()
 })
 
 it('shows unavailable Google and Microsoft sign-in options', async () => {

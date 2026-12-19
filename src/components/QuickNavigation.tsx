@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ElementType, type PointerEvent as ReactPointerEvent } from 'react'
-import { Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, FileText, LayoutDashboard, LayoutGrid, MessageSquare, Pin, ScanText, Settings } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, FileText, LayoutDashboard, LayoutGrid, MessageSquare, Network, Pin, ScanText, Settings, ShieldCheck } from 'lucide-react'
 import type { TranslationKey } from '../lib/i18n'
 import { HoverGroup } from './HoverGroup'
 
-export type WorkspacePage = 'chat' | 'documents' | 'dashboard' | 'work' | 'ocr'
+export type WorkspacePage = 'chat' | 'documents' | 'dashboard' | 'work' | 'ocr' | 'access' | 'graph' | 'knowledge-chat'
 type FeatureId = WorkspacePage | 'settings' | 'help'
 type Feature = { id: FeatureId; label: TranslationKey; icon: ElementType }
 type Translator = (key: TranslationKey) => string
@@ -14,6 +14,9 @@ const FEATURES: readonly Feature[] = [
   { id: 'documents', label: 'Document management', icon: FileText },
   { id: 'work', label: 'Work management', icon: ClipboardList },
   { id: 'ocr', label: 'OCR workspace', icon: ScanText },
+  { id: 'access', label: 'Access Management', icon: ShieldCheck },
+  { id: 'graph', label: 'Knowledge Graph', icon: Network },
+  { id: 'knowledge-chat', label: 'Knowledge chat', icon: MessageSquare },
   { id: 'settings', label: 'Account settings', icon: Settings },
   { id: 'help', label: 'Help', icon: CircleHelp },
 ]

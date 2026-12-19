@@ -7,7 +7,9 @@ export function OcrResultImage({ alt, path }: { alt: string; path?: string }) {
   useEffect(() => {
     setPreview('')
     const token = sessionStorage.getItem(TOKEN_KEY)
-    if (!token || !path || !/^\/ocr\/images\/[a-f0-9-]{36}$/.test(path)) return
+    const ownedImage = path && (/^\/ocr\/images\/[a-f0-9-]{36}$/.test(path)
+      || /^\/documents\/[a-f0-9-]{36}\/versions\/[a-f0-9-]{36}\/artifacts\/[a-f0-9-]{36}$/.test(path))
+    if (!token || !path || !ownedImage) return
     const request = new AbortController()
     let url: string | undefined
     void (async () => {

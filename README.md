@@ -4,7 +4,7 @@ A React, TypeScript, Vite and Tailwind CSS frontend. The chat interface referenc
 
 ## Interface preview
 
-These screenshots use fictional demo data. Document management is a placeholder. OCR recognition uses the connected backend.
+These screenshots show the original demo workspace and fictional sample data. The OCR and document knowledge workflows use the connected backend.
 
 ### Sign in
 ![Sign-in view](docs/images/sign-in.png)
@@ -20,9 +20,6 @@ These screenshots use fictional demo data. Document management is a placeholder.
 
 ### Role dashboard
 ![Dashboard view](docs/images/dashboard.png)
-
-### Document management
-![Document management placeholder](docs/images/documents.png)
 
 ### Tasks
 ![Tasks view](docs/images/tasks.png)
@@ -90,6 +87,18 @@ Register with an email, a password of at least eight characters and a display na
 The selected demo role changes the interface only and is stored in the browser; it does not grant backend permissions. Conversations and sample profile details are stored in `localStorage` and remain after logout. Clear the browser's site data to remove them. Replies are predefined in `src/lib/demo.ts` and do not use an LLM or real documents. Fonts load from Google Fonts when available, with system fonts as a fallback.
 
 The language dropdown currently supports English and Vietnamese. To add another language, register its code and label in `src/lib/i18n.ts` and add a matching dictionary. Update the sample replies in `src/lib/demo.ts` if they should also use the new language.
+
+## Document and knowledge features
+
+Register and sign in with an account linked to an organization membership. Start the API, PostgreSQL and ingestion worker before using these screens. A development administrator can provision memberships using the backend's fixture setup.
+
+- **Document Library** lists authorized documents, with type, tag and workspace filters. Writers can upload originals, edit metadata, review Markdown and structured fields, and publish revisions. Save to Library and Chat with PDF in the OCR workspace can reuse persisted OCR artifacts and carry edited Markdown into the review.
+- **Document details** contains the original file, Markdown preview, version history, side-by-side comparison and restore action. Click mapped Markdown blocks or evidence buttons to highlight source PDF regions.
+- **Chat with PDF** scopes questions to the selected published revision. Click citations to locate their source pages. **Knowledge chat** uses the same API across authorized library documents.
+- **Knowledge Graph** shows evidence-linked documents, entities, projects and tags. Search by label, zoom, select a node and open the supporting document.
+- **Access Management** provides organization membership administration for authorized administrators. Document permission controls are available in document details.
+
+The UI reads capabilities from the API. Both English and Vietnamese use the same authenticated services and display processing and request errors.
 
 ## Password reset demo
 
