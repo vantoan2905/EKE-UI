@@ -39,6 +39,29 @@ function seedSession() {
   sessionStorage.setItem('eke-ops-access-token-v1', 'test-token')
 }
 
+it('remembers a paused background when switching from sign-in to the assistant', async () => {
+  const user = userEvent.setup()
+  const login = await renderApp()
+  expect(login.container.querySelector('.galaxy canvas')).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Pause visual effects' }))
+  expect(login.container.querySelector('.galaxy canvas')).toBeNull()
+  login.unmount()
+  seedSession()
+  const assistant = await renderApp()
+  expect(assistant.container.querySelector('.galaxy canvas')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Play visual effects' }))
+  expect(assistant.container.querySelector('.galaxy canvas')).toBeTruthy()
+  await user.type(screen.getByLabelText('Enter your question'), 'Project Atlas{enter}')
+  expect(assistant.container.querySelector('.galaxy')).toBeNull()
+})
+
+it('defaults to a static scene when the device requests reduced motion', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+  const view = await renderApp()
+  expect(view.container.querySelector('.galaxy canvas')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Play visual effects' })).toBeTruthy()
+})
+
 it('logs in, chats, creates and reopens a conversation, then logs out', async () => {
   const user = userEvent.setup()
   await renderApp()
@@ -135,6 +158,56 @@ it('shows a chart with accessible sample data and retains it in history', async 
   await renderApp()
   await user.click(within(screen.getByRole('navigation', { name: 'Conversation history' })).getByRole('button', { name: 'Show documents by department' }))
   expect(screen.getByRole('figure', { name: 'Documents by department' })).toBeTruthy()
+})
+
+it('copies a reply and lets the user reuse a question without immediately sending it', async () => {
+  seedSession()
+  const user = userEvent.setup()
+  await renderApp()
+  await user.click(screen.getByRole('button', { name: 'Summarize project Atlas' }))
+  await user.click(screen.getByRole('button', { name: 'Copy' }))
+  expect(await navigator.clipboard.readText()).toContain('Atlas is a fictional project')
+  await user.click(screen.getByRole('button', { name: 'Reuse question' }))
+  const editor = screen.getByLabelText('Enter your question') as HTMLTextAreaElement
+  expect(editor.value).toBe('Summarize project Atlas')
+  expect(document.activeElement).toBe(editor)
+  expect(screen.getAllByText(/Atlas is a fictional project/)).toHaveLength(1)
+  expect(screen.queryByRole('button', { name: /Expand chat|Restore chat size/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Download conversation' })).toBeTruthy()
+})
+
+it('keeps an unsent draft when choosing suggestions and clears it after sending', async () => {
+  seedSession()
+  const user = userEvent.setup()
+  await renderApp()
+  const editor = () => screen.getByLabelText<HTMLTextAreaElement>('Enter your question')
+  await user.type(editor(), 'My draft')
+  await user.click(screen.getByRole('button', { name: 'Summarize project Atlas' }))
+  await user.click(screen.getByRole('button', { name: 'How can I find documents?' }))
+  expect(editor().value).toBe('My draft')
+  await user.type(editor(), '{Shift>}{Enter}{/Shift}second line')
+  expect(editor().value).toBe('My draft\nsecond line')
+  await user.keyboard('{Enter}')
+  expect(editor().value).toBe('')
+  expect(within(screen.getByRole('log')).getByText('My draft second line')).toBeTruthy()
+})
+
+it('filters history by message content and restores the draft for an existing chat', async () => {
+  seedSession()
+  const user = userEvent.setup()
+  await renderApp()
+  await user.type(screen.getByLabelText('Enter your question'), 'Atlas{enter}')
+  await user.type(screen.getByLabelText('Enter your question'), 'My draft')
+  await user.click(screen.getByRole('button', { name: 'New conversation' }))
+  await user.type(screen.getByLabelText('Enter your question'), 'Permissions{enter}')
+  const search = screen.getByRole('searchbox', { name: 'Search conversations' })
+  await user.type(search, 'fictional project')
+  const history = within(screen.getByRole('navigation', { name: 'Conversation history' }))
+  expect(history.queryByRole('button', { name: 'Permissions' })).toBeNull()
+  await user.click(history.getByRole('button', { name: 'Atlas' }))
+  expect((screen.getByLabelText('Enter your question') as HTMLTextAreaElement).value).toBe('My draft')
+  await user.clear(search)
+  expect(history.getByRole('button', { name: 'Permissions' })).toBeTruthy()
 })
 
 it('resizes and collapses the sidebar and remembers both preferences', async () => {

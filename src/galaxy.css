@@ -1,0 +1,418 @@
+/* Shared colors sampled from the accretion disk and shadow. */
+:root {
+  --scene-image: url('./black-hole.png');
+  --scene-night: #140f15;
+  --copper: #aa3d10;
+  --ember: #ffad68;
+  --sunset: linear-gradient(115deg, #c24a0d, #a73215 70%, #99281a);
+  --accent-ink: var(--copper);
+  --accent-soft: #ffebdb;
+  --accent-line: #ebd9ca;
+  --accent-focus: #cb530f;
+  --accent-icon: #835742;
+}
+.dark {
+  --accent-ink: var(--ember);
+  --accent-soft: #4c2c21;
+  --accent-line: #574038;
+  --accent-focus: var(--ember);
+  --accent-icon: #ebbea1;
+}
+.login-page, .main-area.assistant-welcome, .ocr-preview-empty {
+  isolation: isolate;
+  position: relative;
+}
+.galaxy {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--scene-night) var(--scene-image) center / cover no-repeat;
+}
+.galaxy::after, .sky {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.galaxy::after {
+  background: linear-gradient(90deg, #09060acc, #0f080db5 32%, transparent 54%);
+}
+.sky i, .sky span {
+  position: absolute;
+  border-radius: 50%;
+  width: 2px;
+  height: 2px;
+  background: white;
+  box-shadow: 0 0 6px 1px #ffbe80;
+  animation: starlight 4.7s ease-in-out infinite alternate;
+}
+.sky i:nth-child(3n) { animation-duration: 2.9s }
+.sky span {
+  width: 130px;
+  height: 1px;
+  top: 0;
+  left: 78%;
+  background: linear-gradient(90deg, white, transparent);
+  box-shadow: none;
+  animation: comet 14s linear infinite 3s backwards;
+}
+@keyframes starlight {
+  0%, 25% { opacity: .08; transform: scale(.5) }
+  92%, 100% { opacity: .95; transform: scale(1.15) }
+}
+@keyframes comet {
+  0% { opacity: 0; transform: rotate(-32deg) }
+  4% { opacity: 1 }
+  10%, 100% { opacity: 0; transform: rotate(-32deg) translateX(-480px) }
+}
+.galaxy canvas {
+  position: absolute;
+  width: 100%;
+  height: 25%;
+  bottom: 0;
+  left: 0;
+  mask-image: linear-gradient(transparent, black 20%);
+}
+.tap-ripple {
+  position: fixed;
+  overflow: hidden;
+  z-index: 9999;
+  pointer-events: none;
+}
+.tap-ripple span {
+  position: absolute;
+  background: radial-gradient(transparent 40%, #ffc98a63 68%, transparent 71%);
+  border-radius: 50%;
+}
+
+/* Warm highlights are reserved for controls, leaving paper and text neutral. */
+:root:not(.dark) body { background: #f3eee9 }
+:root:not(.dark) .app-shell { background: linear-gradient(120deg, #fffdfa, #fbf4ee, #f8f4f1) }
+:root:not(.dark) .app-shell .app-header :is(.quick-navigation, .language-switch),
+:root:not(.dark) .login-card .auth-tabs { background: #f6eee8; border-color: var(--accent-line) }
+.app-shell .app-header :is(.header-help, .header-account-button, .theme-toggle, .quick-menu-trigger, .feature-button, .menu-toggle),
+.app-shell .app-header .language-trigger svg, .quick-menu .quick-menu-icon { color: var(--accent-icon) }
+.app-shell .app-header .feature-button.feature-active,
+.app-shell .app-header .quick-menu-trigger-active, .quick-menu .quick-pin-active,
+.app-shell .language-option-active, .login-page .language-option-active,
+.app-shell .header-right .avatar, .app-shell .sidebar .work-sidebar-active {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.app-shell .hover-group-indicator { background: var(--accent-soft) }
+.app-shell .brand .brand-dot, .login-top .brand-dot { color: var(--accent-focus) }
+.app-shell .sidebar, .app-shell .app-header { border-color: var(--accent-line) }
+:root:not(.dark) .app-shell .sidebar { background: #fffbf7 }
+:root:not(.dark) .app-shell .quick-menu, :root:not(.dark) .help-dialog { background: #fffdfa; border-color: var(--accent-line) }
+:root :is(.app-shell, .login-page, .help-dialog) :focus-visible { outline-color: var(--accent-focus) }
+.login-page .login-card input:focus { border-color: var(--accent-focus); box-shadow: 0 0 0 3px #d4631828 }
+.login-page .login-story .tiny-line { background: var(--ember) }
+.login-page .login-top .language-switch { background: #26191698; border-color: #ffc49660 }
+.app-shell .quick-divider { background: var(--accent-line) }
+.app-shell .quick-arrow, .login-page .login-card .password-input button { color: var(--accent-icon) }
+:root:not(.dark) .ocr-format, :root:not(.dark) .app-shell .quick-menu .quick-pin-active { background: var(--accent-soft); color: var(--accent-ink) }
+:root:not(.dark) .app-shell .sidebar .history-item:hover { color: #000; background: var(--accent-soft) }
+:root:not(.dark) .app-shell .app-header .demo-badge { color: #175239 }
+.app-shell .composer-bottom button { background: var(--sunset); color: white }
+
+/* Authentication */
+.login-page:has(.galaxy) { background: #140f15 }
+.login-page .login-top :is(.brand-name, .brand-sub, .theme-toggle, .login-top-tag),
+.login-page .login-story :is(h1, .eyebrow) { color: white }
+.login-page .login-controls .theme-toggle, .login-page .login-controls .language-trigger {
+  color: #fff7ea;
+  border: 1px solid #ffe3bd40;
+  background: #2f1c1a99;
+  backdrop-filter: blur(18px);
+}
+.login-page .login-controls .theme-toggle:hover { background: #ffffff33 }
+.login-page .login-story { min-height: 0; text-shadow: 0 2px 28px #10070d }
+.login-page .login-story h1 {
+  font-size: clamp(34px, 3.65vw, 62px);
+  letter-spacing: -.05em;
+  line-height: 1.13;
+  min-height: 0;
+  margin: 20px 0;
+  text-wrap: balance;
+}
+.login-page .login-story h1 em, .main-area.assistant-welcome .welcome h1 em {
+  color: #ffe6c3;
+  background: linear-gradient(110deg, #fff1be, #ffd095 62%, #ffb085);
+  text-shadow: none;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-style: normal;
+}
+.login-page .login-story > p { color: #ffeddc; min-height: 0; max-width: 380px }
+.login-page :is(.login-quote, .login-footer, .login-icon, .login-bottom) { display: none }
+.login-page .login-card {
+  background: #fffbf7f2;
+  border: 1px solid #ffffffb0;
+  border-radius: 26px;
+  box-shadow: 0 24px 90px #19070366, inset 0 1px #fffd;
+  backdrop-filter: blur(28px);
+}
+.dark .login-page .login-card {
+  background: #1f1716eb;
+  border-color: #ffd1a540;
+  box-shadow: 0 24px 90px #10060188, inset 0 1px #ffffff15;
+}
+.login-page .login-card .login-submit, .app-shell .sidebar .new-chat,
+.app-shell .ocr-preview-empty .ocr-choose-file {
+  color: white;
+  background: var(--sunset);
+  box-shadow: 0 5px 16px #9e380e33, inset 0 1px #ffffff40;
+  border: 0;
+}
+.login-page .login-card .login-submit:hover, .app-shell .sidebar .new-chat:hover,
+.app-shell .ocr-preview-empty .ocr-choose-file:hover { filter: brightness(1.13) }
+
+/* Treat the form and brand as part of the same glass surface. */
+.login-page .login-layout { margin-block: auto }
+.login-page .login-card .auth-mode-panel > .auth-error { color: #b91c1c }
+.login-page .login-card .demo-note { background: #f3dfca80 }
+.login-page .login-card .login-social-buttons button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 3px;
+  padding: 9px 10px;
+  line-height: 1.35;
+  font-size: 11px;
+}
+.login-card .login-social-buttons button > :first-child { grid-row: 1 / 3 }
+.login-page .login-card .login-social-buttons small { margin: 0; color: inherit }
+.dark .login-page .login-card :is(.auth-tabs, .demo-note, .login-social-buttons button, input) {
+  background: #422d2499;
+  border-color: #ffd1a136;
+  color: #fff2df;
+}
+.dark .login-page .login-card .auth-tabs button[aria-pressed=true] { background: #79452b }
+.dark .login-page .login-card :is(.auth-mode-panel > .eyebrow, .forgot-password-link) { color: #ffb575 }
+.dark .login-page .login-card :is(.auth-mode-panel > p, .password-demo-note, .login-social > p, .login-social-divider, .auth-tabs button[aria-pressed=false]) { color: #edd5c7 }
+.dark .login-page .login-card .auth-mode-panel > .auth-error { color: #ffb5b5 }
+.brand .brand-mark {
+  background: linear-gradient(145deg, #ec7e26, #a63711 55%, #55221a);
+  border: 1px solid #ffd9aa60;
+  box-shadow: inset 0 1px 4px #ffffff30, 0 4px 12px #58230b24;
+}
+.brand .brand-spark { color: #fff2bf }
+
+/* Navigation and assistant */
+.app-shell .app-header {
+  background: linear-gradient(110deg, #ffffffec 8%, #fff9f4ef 56%, #fbf2ebed);
+  border-bottom: 1px solid #e7c4aa50;
+  backdrop-filter: blur(22px);
+}
+.dark .app-shell .app-header { background: linear-gradient(110deg, #1c1716f5, #2c1f1aee, #291e1eef) }
+.dark .app-shell .app-header :is(.quick-navigation, .language-switch, .demo-badge),
+.dark .app-shell:has(.assistant-welcome) .sidebar {
+  background: #1c1716;
+  border-color: #ffc49833;
+}
+.dark .app-shell .app-header .feature-button.feature-active,
+.dark .app-shell:has(.assistant-welcome) .sidebar :is(.nav-current, .sidebar-tip) {
+  color: #ffd7b3;
+  border-color: #ffc49833;
+  background: #4d2b1c;
+}
+.app-shell .header-right .motion-toggle { color: #b34616 }
+.dark .app-shell .header-right .motion-toggle { color: #ffbc80 }
+.app-shell .main-area.assistant-welcome { background: #140f15; color: #fff8ef }
+.main-area > .galaxy { background-position: center }
+.main-area > .galaxy::after {
+  background: linear-gradient(0deg, #10080ee0, #1c0c11a6 78%, #130a105c);
+}
+.main-area.assistant-welcome .app-footer { display: none }
+.main-area.assistant-welcome .welcome {
+  text-align: center;
+  padding: 24px 0;
+}
+.main-area.assistant-welcome .welcome h1 {
+  color: white;
+  min-height: 0;
+  font-weight: 600;
+  letter-spacing: -.045em;
+  font-size: clamp(32px, 4.4cqw, 54px);
+  line-height: 1.1;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.main-area.assistant-welcome .welcome h1 span { color: #ffac60 }
+.main-area.assistant-welcome .welcome h1 em {
+  display: inline-block;
+  font-size: .72em;
+  letter-spacing: -.04em;
+  font-weight: 500;
+}
+.main-area.assistant-welcome .welcome > p {
+  min-height: 0;
+  color: #ffeddd;
+  margin: 0 auto 30px;
+  line-height: 1.5;
+}
+.main-area.assistant-welcome .suggestions-label { display: none }
+.main-area.assistant-welcome .suggestions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.main-area.assistant-welcome .suggestions button {
+  color: white;
+  border-radius: 16px;
+  background: linear-gradient(130deg, #301d16bc, #291619d1);
+  border: 1px solid #ffdda852;
+  box-shadow: inset 0 1px #ffffff0d, 0 8px 24px #13060636;
+  backdrop-filter: blur(14px);
+  flex-direction: row;
+  align-items: center;
+  height: auto;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 12px 38px 12px 14px;
+  min-height: 64px;
+  text-align: left;
+}
+.main-area.assistant-welcome .suggestions button:is(:hover, :focus-visible) {
+  background: #6d351ee8;
+  border-color: #ffce8d;
+}
+.main-area.assistant-welcome .suggestion-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  color: #ffd899;
+  background: #ff994329;
+  border-radius: 10px;
+}
+.main-area.assistant-welcome .suggestions button:nth-child(2n) .suggestion-icon { color: #ffc0a1; background: #ffa78425 }
+.main-area.assistant-welcome .suggestion-arrow { color: #ffd5b0; top: 50%; transform: translateY(-50%) }
+.main-area.assistant-welcome .composer {
+  border-radius: 22px;
+  background: #fffbf8fa;
+  border: 1px solid #f2c89f;
+  box-shadow: 0 10px 44px #18060466, 0 0 0 5px #ffe4c420;
+  backdrop-filter: blur(24px);
+}
+.dark .main-area.assistant-welcome .composer { background: #241b19ef; border-color: #f2c89f70 }
+.main-area.assistant-welcome .composer:focus-within { box-shadow: 0 0 0 3px #ffa05999, 0 0 40px #ed753a66 }
+.main-area.assistant-welcome .composer-disclaimer { color: #ffebd9 }
+
+/* The file picker shares the scene only until a document is opened. */
+.ocr-preview-empty .galaxy::after { background: linear-gradient(0deg, #0b050ada 12%, #180907aa 60%, transparent 92%) }
+.ocr-preview-empty.ocr-dropzone-active .galaxy { box-shadow: inset 0 0 0 4px #ffc985 }
+.app-shell .ocr-preview-empty .ocr-dropzone h2 { color: white; font-size: 23px; font-weight: 600; letter-spacing: -.035em }
+.app-shell .ocr-preview-empty :is(.ocr-dropzone p, .ocr-upload-formats, .ocr-model, .ocr-model small) { color: #fff1de }
+.app-shell .ocr-preview-empty .ocr-source-controls {
+  width: min(100%, 352px);
+  border-radius: 20px;
+  padding: 18px;
+  gap: 12px;
+  background: #231311bd;
+  border: 1px solid #ffd8a654;
+  box-shadow: 0 10px 44px #1d06044a;
+  backdrop-filter: blur(18px);
+}
+.app-shell .ocr-preview-empty .ocr-run:disabled {
+  background: #ffd0a51f;
+  color: #f4d8c3;
+  opacity: 1;
+  border: 1px solid #ffd4be33;
+}
+
+@media (max-width: 1440px) {
+  .app-header .breadcrumb > span { display: none }
+}
+.app-shell .app-header .breadcrumb strong { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.dark .main-area.assistant-welcome .composer textarea { background: transparent }
+@media (max-height: 800px) {
+  .main-area.assistant-welcome .welcome { padding-block: 16px }
+  .main-area.assistant-welcome .welcome > p { display: none }
+  .main-area.assistant-welcome .welcome h1 { margin: 0 auto 24px }
+  .main-area.assistant-welcome .composer textarea { min-height: 34px; height: 34px }
+}
+@container (max-width: 570px) {
+  .assistant-welcome > .galaxy, .ocr-preview-empty > .galaxy { background-position: 49% 38% }
+  .main-area.assistant-welcome .suggestions { grid-template-columns: 1fr; gap: 7px }
+  .main-area.assistant-welcome .suggestions button { padding: 7px 34px 7px 10px; min-height: 48px; font-size: 12px }
+  .main-area.assistant-welcome .welcome > p { display: none }
+  .main-area.assistant-welcome .welcome h1 { margin-bottom: 22px }
+}
+@media (max-width: 700px) {
+  .app-header .header-right .avatar { display: none }
+  .login-page .login-top .login-controls { gap: 5px }
+  .login-page .login-top .brand-sub, .login-page .login-story .eyebrow { display: none }
+  .login-page .login-story h1 { font-size: clamp(25px, 7vw, 32px); margin: 6px 0 12px }
+  .login-page .login-story > p { display: none }
+  .login-page .login-layout { padding-top: 24px }
+  .login-page .login-top .login-controls .language-switch { margin: 0 }
+  .login-page .login-card { border-radius: 20px }
+  .login-page .galaxy { background-position: 49% 38% }
+  .login-page .galaxy::after { background: linear-gradient(#140a0ee0, #1c0f1399 24%, transparent 54%) }
+}
+
+@media (max-width: 375px) {
+  .main-area.assistant-welcome .welcome { padding-block: 18px }
+  .main-area.assistant-welcome .welcome h1 { margin: 0 0 16px; font-size: 29px }
+  .login-page .brand > :last-child { display: none }
+  .app-shell .header-right .language-trigger { min-width: 0; padding: 0 6px; gap: 4px }
+  .app-shell .header-right .theme-toggle, .app-shell .header-right .header-account-button,
+  .app-shell .header-right .header-help { width: 27px; padding: 0 }
+  .app-shell .ocr-preview-empty .ocr-source-controls { gap: 8px; padding: 12px }
+}
+
+@media (max-width: 375px) and (max-height: 760px) {
+  .main-area.assistant-welcome .welcome { padding-block: 14px }
+  .main-area.assistant-welcome .suggestions button { min-height: 42px; padding-block: 4px }
+  .main-area.assistant-welcome .suggestion-icon { width: 26px; height: 26px }
+}
+
+/* Refract the live layers together so the wave continues through sign-in. */
+.login-water { position: absolute; pointer-events: none }
+#root:has(> .login-water) {
+  position: relative;
+  display: flow-root;
+  height: 100dvh;
+  overflow: clip;
+  filter: url("#login-water");
+}
+.login-layer[inert] {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 100;
+  animation: login-dissolve 1.2s ease-in-out both;
+}
+.login-water ~ .app-shell .page-panel { animation-delay: calc(-1 * var(--slide-duration)) }
+@keyframes login-dissolve {
+  0%, 23% { opacity: 1 }
+  50%, 100% { opacity: 0 }
+}
+
+/* Leave the brightest part of the photograph clear of the greeting. */
+@container (min-width: 925px) {
+  .assistant-welcome > .galaxy {
+    right: 34%;
+    background-position: calc(50% - 7cqw) center;
+    mask-image: linear-gradient(to right, black 50%, #0005 67%, transparent 87%);
+  }
+  .assistant-welcome > .galaxy::after { background: none }
+  .assistant-welcome .page-panel {
+    width: min(62cqw, 870px);
+    max-height: 820px;
+    margin: auto 0 auto auto;
+    padding-right: 2cqw;
+  }
+  .main-area.assistant-welcome .welcome h1 { font-size: clamp(36px, 3.8cqw, 54px) }
+}
+@container (max-width: 924px) {
+  .main-area > .galaxy::after { background: #170c10b5 }
+}
+.ocr-preview-area.ocr-preview-empty {
+  padding-top: min(28%, 25vh, 320px);
+}
+.ocr-preview-empty .galaxy { background-position: 50% 35% }
+@media (max-height: 780px) {
+  .ocr-preview-area.ocr-preview-empty { padding-top: clamp(20px, 14vh, 110px) }
+}

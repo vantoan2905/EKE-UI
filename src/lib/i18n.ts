@@ -8,6 +8,16 @@ export function isLanguage(value: string | null): value is Language {
 }
 export const LANGUAGE_KEY = 'eke-ops-language-v1'
 export const translations = {
+  'Loading preview…': 'Đang tải bản xem trước…',
+  'Loading chart…': 'Đang tải biểu đồ…',
+  'Search conversations': 'Tìm cuộc trò chuyện',
+  'No matching conversations.': 'Không tìm thấy cuộc trò chuyện.',
+  'Download conversation': 'Tải cuộc trò chuyện',
+  'Reuse question': 'Dùng lại câu hỏi',
+  'Suggested questions': 'Câu hỏi gợi ý',
+  'Ask a follow-up…': 'Hỏi thêm…',
+  'Pause visual effects': 'Tạm dừng hiệu ứng',
+  'Play visual effects': 'Bật hiệu ứng',
   'Scroll shortcuts left': 'Cuộn lối tắt sang trái',
   'Scroll shortcuts right': 'Cuộn lối tắt sang phải',
   'Quick access shortcuts': 'Lối tắt truy cập nhanh',
@@ -291,7 +301,7 @@ export const translations = {
   'Close menu': 'Đóng menu', 'Open menu': 'Mở menu', 'New conversation': 'Cuộc trò chuyện mới', 'YOUR WORKSPACE': 'KHÔNG GIAN CỦA BẠN',
   'Knowledge assistant': 'Trợ lý tri thức', 'RECENT': 'GẦN ĐÂY', 'Conversation history': 'Lịch sử trò chuyện', 'Your conversations will appear here.': 'Các cuộc trò chuyện sẽ xuất hiện ở đây.',
   'A little inspiration': 'Một chút cảm hứng', 'Good questions open up new perspectives.': 'Những câu hỏi hay mở ra góc nhìn mới.', 'Demo account': 'Tài khoản demo', 'Sign out': 'Đăng xuất',
-  'WORKSPACE': 'KHÔNG GIAN LÀM VIỆC', 'YOUR KNOWLEDGE ASSISTANT': 'TRỢ LÝ TRI THỨC CỦA BẠN', 'Hello,': 'Xin chào,',
+  'WORKSPACE': 'KHÔNG GIAN LÀM VIỆC', 'Hello,': 'Xin chào,',
   'What would you like to explore today?': 'Hôm nay bạn muốn khám phá gì?', 'Ask questions, find ideas, or explore knowledge.': 'Đặt câu hỏi, tìm ý tưởng và khám phá tri thức.',
   'Everything starts with a conversation.': 'Mọi điều bắt đầu từ một cuộc trò chuyện.', 'TRY ASKING': 'THỬ HỎI', 'Conversation messages': 'Nội dung hội thoại',
   'CONVERSATION': 'CUỘC TRÒ CHUYỆN', 'The responses below are examples only.': 'Những câu trả lời dưới đây chỉ mang tính minh họa.', 'Demo response': 'Câu trả lời demo',

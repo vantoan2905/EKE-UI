@@ -1,26 +1,21 @@
 /* Document Studio */
 .app-shell:has(.ocr-workspace, .knowledge-workspace, .knowledge-details) {
-  --studio-paper: #f4f5f7;
-  --studio-soft: #eaf0ff;
-  --foreground: #18212b;
-  --muted-foreground: #536275;
+  --studio-paper: #f7f5f3;
+  --studio-soft: var(--accent-soft);
   --card: #fff;
-  --primary: #2456cc;
-  --border: #dbe0e8;
-  --muted: #f4f5f7;
+  --primary: var(--accent-ink);
+  --border: var(--accent-line);
+  --muted: #f7f5f3;
   background: var(--card);
   color: var(--foreground);
   font-family: Inter, system-ui, sans-serif;
 }
 .dark .app-shell:has(.ocr-workspace, .knowledge-workspace, .knowledge-details) {
-  --studio-paper: #141b27;
-  --studio-soft: #1e3458;
-  --foreground: #edf1fb;
-  --muted-foreground: #b6c3d7;
-  --card: #1e2837;
-  --primary: #9dbdff;
-  --border: #37465b;
-  --muted: #253248;
+  --studio-paper: #191414;
+  --foreground: #fff8f2;
+  --muted-foreground: #dfcdc4;
+  --card: #27201f;
+  --muted: #332623;
 }
 .app-shell:has(.ocr-workspace, .knowledge-workspace, .knowledge-details) :focus-visible {
   outline: 2px solid var(--primary);
@@ -63,14 +58,14 @@
 .knowledge-tabs .ocr-primary { margin-left: auto }
 .app-shell .ocr-primary, .app-shell .ocr-run:enabled {
   color: white;
-  background: #2456cc;
+  background: var(--copper);
   border: 0;
   border-radius: 8px;
   font-weight: 600;
   font-size: 13px;
 }
 .app-shell .ocr-primary:disabled { opacity: .5 }
-.app-shell .ocr-primary:enabled:hover, .app-shell .ocr-run:enabled:hover { background: #1744ab }
+.app-shell .ocr-primary:enabled:hover, .app-shell .ocr-run:enabled:hover { background: #862909 }
 .ocr-preview-area {
   flex-direction: column;
 }
@@ -231,7 +226,7 @@
   display: grid;
   place-items: center;
   cursor: col-resize;
-  color: #8996a8;
+  color: #91705e;
   touch-action: none;
   user-select: none;
 }
@@ -314,7 +309,7 @@
 .studio-library input { accent-color: var(--primary); width: 15px; height: 15px; vertical-align: middle }
 .studio-row-menu { position: relative; display: flex }
 .studio-row-menu > button + button { position: absolute; right: 32px; top: -3px; white-space: nowrap; box-shadow: 0 2px 12px #18212b22 }
-.studio-batch { display: flex; gap: 20px; align-items: center; color: white; background: #2456cc; padding: 12px; border-radius: 8px }
+.studio-batch { display: flex; gap: 20px; align-items: center; color: white; background: var(--copper); padding: 12px; border-radius: 8px }
 .studio-batch button { display: flex; align-items: center; gap: 6px }
 .studio-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; border-radius: 6px; font-size: 12px; font-weight: 600; padding: 4px 8px; background: var(--studio-soft); color: var(--primary) }
 .studio-status::before { content: ''; width: 6px; height: 6px; background: currentColor; border-radius: 50% }
