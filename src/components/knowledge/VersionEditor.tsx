@@ -1,16 +1,10 @@
-import Markdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import rehypeRaw from 'rehype-raw'
-import rehypeSanitize from 'rehype-sanitize'
-import rehypeKatex from 'rehype-katex'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { knowledgeApi, type Version } from '../../lib/knowledgeApi'
 import type { TranslationKey } from '../../lib/i18n'
 import type { Reader } from '../StudioSplit'
 import { SourceField } from '../SourceField'
 import { findSourceLocation } from '../ocrSourceLocation'
-import { MARKDOWN_SCHEMA, ocrMarkdownComponents } from '../ocrMarkdown'
+import { MarkdownPreview } from '../MarkdownPreview'
 import { knowledgeError, type KnowledgeTranslator } from './KnowledgeStatus'
 
 export function VersionEditor({ version, onUpdated, reader, t }: {
@@ -27,10 +21,6 @@ export function VersionEditor({ version, onUpdated, reader, t }: {
   const dirty = markdown !== version.markdown || values.some((value, index) => value !== (version.fields[index].reviewed_value ?? null))
   const pdf = version.media_type === 'application/pdf' && !!version.filename
   const locations = pdf && markdown === version.markdown ? version.source_locations : undefined
-  const markdownComponents = useMemo(
-    () => ocrMarkdownComponents(locations, version.image_urls, locate, t),
-    [locations, version.image_urls, locate, t],
-  )
 
   async function mutate(action: 'review' | 'publish' | 'restore' | 'edit') {
     if (busy) return
@@ -69,10 +59,7 @@ export function VersionEditor({ version, onUpdated, reader, t }: {
     <div hidden={fieldsOpen} className="studio-markdown">
     {reviewing && editing ? <textarea className="knowledge-editor" aria-label={t('Markdown result')} value={markdown} onChange={event => { setMarkdown(event.target.value); locate(null) }}/>
       : <article className="ocr-markdown knowledge-markdown" aria-label={t('Markdown preview')}>
-        <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeRaw, [rehypeSanitize, MARKDOWN_SCHEMA], rehypeKatex]}
-          components={markdownComponents}>
-          {markdown}
-        </Markdown>
+        <MarkdownPreview content={markdown} locations={locations} imageUrls={version.image_urls} locate={locate} t={t}/>
       </article>}
     </div>
     <div className="knowledge-fields" hidden={!fieldsOpen}>

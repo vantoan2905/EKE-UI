@@ -82,7 +82,7 @@ it('uploads with the session token and labels editable sample Markdown', async (
   expect(options.headers).toEqual({ Authorization: 'Bearer test' })
   expect((options.body as FormData).get('file')).toBe(file)
   expect(await screen.findByText(/Sample result/)).toBeTruthy()
-  expect(screen.getByRole('heading', { name: 'Sample' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Sample' })).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Edit' }))
   await user.type(screen.getByDisplayValue('# Sample'), ' edit')
   expect(screen.getByDisplayValue('# Sample edit')).toBeTruthy()

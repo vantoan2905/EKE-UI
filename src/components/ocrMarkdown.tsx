@@ -1,11 +1,17 @@
-import { createElement, type HTMLAttributes } from 'react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import rehypeRaw from 'rehype-raw'
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import rehypeKatex from 'rehype-katex'
+import 'katex/dist/katex.min.css'
+import { createElement, memo, type HTMLAttributes } from 'react'
 import type { Components, ExtraProps } from 'react-markdown'
-import { defaultSchema } from 'rehype-sanitize'
 import type { TranslationKey } from '../lib/i18n'
 import { findSourceLocation, type OcrSourceLocation } from './ocrSourceLocation'
 import { OcrResultImage } from './OcrResultImage'
 
-export const MARKDOWN_SCHEMA = {
+const MARKDOWN_SCHEMA = {
   ...defaultSchema,
   attributes: {
     ...defaultSchema.attributes,
@@ -50,7 +56,7 @@ function sourceBlock(
   }
 }
 
-export function ocrMarkdownComponents(
+function ocrMarkdownComponents(
   locations: OcrSourceLocation[] | undefined,
   imageUrls: Record<string, string> | undefined,
   locate: (location: OcrSourceLocation) => void,
@@ -68,3 +74,17 @@ export function ocrMarkdownComponents(
     a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>,
   }
 }
+
+type PreviewProps = {
+  content: string
+  locations?: OcrSourceLocation[]
+  imageUrls?: Record<string, string>
+  locate: (location: OcrSourceLocation) => void
+  t: (key: TranslationKey) => string
+}
+
+export default memo(function OcrMarkdown({ content, locations, imageUrls, locate, t }: PreviewProps) {
+  return <Markdown remarkPlugins={[remarkGfm, remarkMath]}
+    rehypePlugins={[rehypeRaw, [rehypeSanitize, MARKDOWN_SCHEMA], rehypeKatex]}
+    components={ocrMarkdownComponents(locations, imageUrls, locate, t)}>{content}</Markdown>
+})

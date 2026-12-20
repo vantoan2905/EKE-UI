@@ -1,15 +1,9 @@
-import Markdown from 'react-markdown'
-import rehypeKatex from 'rehype-katex'
-import rehypeRaw from 'rehype-raw'
-import rehypeSanitize from 'rehype-sanitize'
-import remarkGfm from 'remark-gfm'
-import remarkMath from 'remark-math'
-import 'katex/dist/katex.min.css'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { ArrowDownToLine, Check, Copy, FileImage, FileText, FileUp, ScanText, Sparkles, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Galaxy } from './Galaxy'
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
+import { ArrowDownToLine, Check, Copy, FileImage, FileText, FileUp, ScanText, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { API_BASE_URL, TOKEN_KEY } from '../lib/auth'
 import type { TranslationKey } from '../lib/i18n'
-import { MARKDOWN_SCHEMA, ocrMarkdownComponents } from './ocrMarkdown'
+import { MarkdownPreview } from './MarkdownPreview'
 import { StudioSplit, useReader, type ReaderSnapshot } from './StudioSplit'
 import { OcrExtractionPanel } from './OcrExtractionPanel'
 import { readSourceLocations, type OcrSourceLocation } from './ocrSourceLocation'
@@ -89,11 +83,6 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
   useEffect(() => () => request.current?.abort(), [])
   const isImage = file ? IMAGE_TYPES.includes(file.type) : false
   const locations = !isImage && result?.markdown === content ? result.source_locations : undefined
-  const imageUrls = result?.image_urls
-  const markdownComponents = useMemo(
-    () => ocrMarkdownComponents(locations, imageUrls, locate, t),
-    [imageUrls, locations, locate, t],
-  )
 
   function resetRequest() {
     request.current?.abort()
@@ -208,8 +197,8 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
       <section className="ocr-panel ocr-source" aria-label={t('Document preview')}>
         <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon"><FileText size={16}/></span><strong>{t('Original document')}</strong></div><span className="ocr-format">{file ? (isImage ? t('IMAGE') : 'PDF') : t('NO FILE')}</span></div>
         <div className={`ocr-preview-area ${file ? 'ocr-preview-loaded' : 'ocr-preview-empty'}${dragging ? ' ocr-dropzone-active' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+          {!file && <Galaxy/>}
           {!file && <div className="ocr-dropzone">
-            <div className="ocr-upload-icon"><FileUp size={24}/><span><Sparkles size={13}/></span></div>
             <h2>{t('Start with a document')}</h2>
             <p>{t('Drag and drop a file here, or choose one from your device.')}</p>
           </div>}
@@ -263,9 +252,7 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
           {running && <p role="status" className="ocr-status">{t('Running OCR…')}</p>}
           {outputMode === 'view' && (
             <article className="ocr-markdown" aria-label={t('Markdown preview')} tabIndex={0}>
-              <Markdown remarkPlugins={[remarkGfm, remarkMath]}
-                rehypePlugins={[rehypeRaw, [rehypeSanitize, MARKDOWN_SCHEMA], rehypeKatex]}
-                components={markdownComponents}>{content}</Markdown>
+              <MarkdownPreview content={content} locations={locations} imageUrls={result?.image_urls} locate={locate} t={t}/>
             </article>
           )}
           {outputMode === 'edit' && (
