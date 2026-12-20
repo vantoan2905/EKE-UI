@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { knowledgeApi, type KnowledgeGraph } from '../../lib/knowledgeApi'
 import type { TranslationKey } from '../../lib/i18n'
-import type { DocumentSelection } from './DocumentDetails'
+import { DocumentDetails, type DocumentSelection } from './DocumentDetails'
+import { useKnowledgeIdentity } from './useKnowledgeIdentity'
 import { knowledgeError, type KnowledgeTranslator } from './KnowledgeStatus'
 
-export function KnowledgeGraphWorkspace({ onOpenDocument, t }: { onOpenDocument: (selection: DocumentSelection) => void; t: KnowledgeTranslator }) {
+export function KnowledgeGraphWorkspace({ t }: { t: KnowledgeTranslator }) {
+  const { identity } = useKnowledgeIdentity()
+  const [source, setSource] = useState<DocumentSelection | null>(null)
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [graph, setGraph] = useState<KnowledgeGraph>({ nodes: [], edges: [] })
@@ -13,14 +16,15 @@ export function KnowledgeGraphWorkspace({ onOpenDocument, t }: { onOpenDocument:
   const [error, setError] = useState<TranslationKey | null>(null)
   const [loading, setLoading] = useState(true)
   useEffect(() => {
+    if (source) return
     const controller = new AbortController()
     setLoading(true); setError(null)
     knowledgeApi.graph(search, controller.signal).then(result => {
-      if (!controller.signal.aborted) { setGraph(result); setSelected('') }
+      if (!controller.signal.aborted) { setGraph(result) }
     }).catch(error => { if (!controller.signal.aborted) { setError(knowledgeError(error)); setGraph({ nodes: [], edges: [] }) } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
     return () => controller.abort()
-  }, [search])
+  }, [search, source])
   const layout = useMemo(() => {
     const documents = graph.nodes.filter(node => node.kind === 'document')
     const entities = graph.nodes.filter(node => node.kind !== 'document')
@@ -31,9 +35,11 @@ export function KnowledgeGraphWorkspace({ onOpenDocument, t }: { onOpenDocument:
   }, [graph.nodes])
   const active = graph.nodes.find(node => node.id === selected)
   const edges = graph.edges.filter(edge => edge.source === selected || edge.target === selected)
+  if (source && identity) return <DocumentDetails selection={source} identity={identity} t={t}
+    backLabel="Back to entity" onBack={() => { setGraph({ nodes: [], edges: [] }); setSource(null) }}/>
   return <section className="knowledge-workspace">
     <div className="knowledge-heading"><h1>{t('Knowledge Graph')}</h1></div>
-    <form className="knowledge-card knowledge-controls" onSubmit={event => { event.preventDefault(); setSearch(query) }}>
+    <form className="knowledge-card knowledge-controls" onSubmit={event => { event.preventDefault(); setSelected(''); setSearch(query) }}>
       <input aria-label={t('Search entities')} placeholder={t('Search entities')} value={query} onChange={event => setQuery(event.target.value)}/>
       <button type="submit" className="knowledge-button">{t('Search')}</button>
       <span>{graph.nodes.length} {t('nodes')} · {graph.edges.length} {t('relationships')}</span>
@@ -43,6 +49,7 @@ export function KnowledgeGraphWorkspace({ onOpenDocument, t }: { onOpenDocument:
     </form>
     {error && <p role="alert" className="knowledge-error">{t(error)}</p>}
     {loading ? <p role="status">{t('Loading graph…')}</p> : !graph.nodes.length && !error ? <p>{t('No accessible graph evidence found.')}</p> : null}
+    <div className="studio-graph-layout">
     {!!graph.nodes.length && <div className="knowledge-graph-scroll">
       <div style={{ width: 870 * zoom / 100, height: layout.height * zoom / 100 }}>
       <div className="knowledge-graph" style={{ width: 870, height: layout.height, transform: `scale(${zoom / 100})`, transformOrigin: 'top left' }}>
@@ -62,14 +69,18 @@ export function KnowledgeGraphWorkspace({ onOpenDocument, t }: { onOpenDocument:
       </div>
       </div>
     </div>}
-    {active && <section className="knowledge-card">
+    {active && <aside className="knowledge-card studio-inspector">
+      <button className="knowledge-link" type="button" onClick={() => setSelected('')}>{t('Close panel')}</button>
       <h2>{active.label}</h2>
       {edges.map((edge, index) => <article key={index} className="knowledge-evidence">
+        <p>{graph.nodes.find(node => node.id === (edge.source === selected ? edge.target : edge.source))?.label}</p>
         <strong>{edge.relationship.replace(/_/g, ' ')}</strong><p>{edge.evidence}</p>
-        <button className="knowledge-button" type="button" onClick={() => onOpenDocument({
+        <button className="knowledge-button" type="button" disabled={!identity} onClick={() => setSource({
           documentId: edge.document_id, versionId: edge.version_id ?? undefined, location: edge.source_locations[0],
+          quote: ['belongs_to', 'tagged'].includes(edge.relationship) ? undefined : edge.evidence,
         })}>{t('Open source document')}</button>
       </article>)}
-    </section>}
+    </aside>}
+    </div>
   </section>
 }

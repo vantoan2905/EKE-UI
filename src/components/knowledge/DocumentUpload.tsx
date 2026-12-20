@@ -1,12 +1,13 @@
+import type { ReaderSnapshot } from '../StudioSplit'
 import { useState, type FormEvent } from 'react'
 import { knowledgeApi, splitList, type Identity, type Job } from '../../lib/knowledgeApi'
 import { knowledgeError, type KnowledgeTranslator } from './KnowledgeStatus'
 import type { TranslationKey } from '../../lib/i18n'
 
-export type LibraryUpload = { file: File; engine?: string; runId?: string; openChat?: boolean; reviewMarkdown?: string }
+export type LibraryUpload = { file: File; engine?: string; runId?: string; openChat?: boolean; reviewMarkdown?: string; reader?: ReaderSnapshot }
 
 export function DocumentUpload({ identity, initial, onCreated, t }: {
-  identity: Identity; initial?: LibraryUpload | null; onCreated: (job: Job) => void; t: KnowledgeTranslator
+  identity: Identity; initial?: LibraryUpload | null; onCreated: (job: Job, reader?: ReaderSnapshot) => void; t: KnowledgeTranslator
 }) {
   const [file, setFile] = useState<File | null>(initial?.file ?? null)
   const [runId, setRunId] = useState(initial?.runId)
@@ -33,7 +34,7 @@ export function DocumentUpload({ identity, initial, onCreated, t }: {
         engine: initial?.engine ?? null,
         review_markdown: reviewMarkdown,
       }, runId)
-      onCreated(job)
+      onCreated(job, file === initial?.file ? initial.reader : undefined)
     } catch (error) { setError(knowledgeError(error)) } finally { setBusy(false) }
   }
 

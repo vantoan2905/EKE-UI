@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { knowledgeApi, type Version } from '../../lib/knowledgeApi'
-import type { OcrSourceLocation } from '../ocrSourceLocation'
+import type { Reader } from '../StudioSplit'
 import type { KnowledgeTranslator } from './KnowledgeStatus'
 
 const PdfLocation = lazy(() => import('../OcrPdfLocation'))
 
-export function DocumentPreview({ version, location, clearLocation, t }: {
-  version: Version; location: OcrSourceLocation | null; clearLocation: () => void; t: KnowledgeTranslator
+export function DocumentPreview({ version, reader, t }: {
+  version: Version; reader: Reader; t: KnowledgeTranslator
 }) {
   const [url, setUrl] = useState('')
   const [failed, setFailed] = useState(false)
@@ -31,9 +31,9 @@ export function DocumentPreview({ version, location, clearLocation, t }: {
       : failed ? <p role="alert">{t('Document access denied or unavailable.')}</p>
       : !url ? <p role="status">{t('Loading document…')}</p>
       : version.media_type === 'application/pdf' ? (
-        location ? <Suspense fallback={<p>{t('Loading PDF page…')}</p>}>
-          <PdfLocation key={version.id} url={url} location={location} onClose={clearLocation} t={t}/>
-        </Suspense> : <iframe title={t('Uploaded PDF preview')} src={url}/>
+        <Suspense fallback={<p>{t('Loading PDF page…')}</p>}>
+          <PdfLocation key={version.id} url={url} reader={reader} t={t}/>
+        </Suspense>
       ) : <img src={url} alt={t('Uploaded document preview')}/>}
   </section>
 }

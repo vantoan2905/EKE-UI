@@ -1,14 +1,16 @@
-import { ArrowDownToLine, ScanText, Sparkles } from 'lucide-react'
+import type { Reader } from './StudioSplit'
+import { SourceField } from './SourceField'
+import { ArrowDownToLine, Sparkles } from 'lucide-react'
 import type { TranslationKey } from '../lib/i18n'
 import { findSourceLocation, type OcrSourceLocation } from './ocrSourceLocation'
 import type { ExtractedField, OcrExtractionState } from './useOcrExtraction'
 
-export function OcrExtractionPanel({ extraction, markdown, filename, locations, locate, disabled, t }: {
+export function OcrExtractionPanel({ extraction, markdown, filename, locations, reader, disabled, t }: {
   extraction: OcrExtractionState
   markdown: string
   filename?: string
   locations?: OcrSourceLocation[]
-  locate: (location: OcrSourceLocation) => void
+  reader: Reader
   disabled: boolean
   t: (key: TranslationKey) => string
 }) {
@@ -50,18 +52,8 @@ export function OcrExtractionPanel({ extraction, markdown, filename, locations, 
       </p>}
       {!result.fields.length && <p className="ocr-data-message">{t('No source-grounded fields found.')}</p>}
       <div className="ocr-data-fields">
-        {result.fields.map(field => {
-          const location = source(field)
-          const label = field.name.replace(/_/g, ' ')
-          const detail = <><span className="ocr-data-label">{label}</span><strong>{field.value}</strong>
-            {field.evidence !== field.value && <span className="ocr-data-evidence">{field.evidence}</span>}</>
-          const key = `${field.name}:${field.start}:${field.end}`
-          return location ? <button type="button" className="ocr-data-field" key={key}
-            aria-label={`${label}, ${field.value}, ${t('PDF page')} ${location.page}`}
-            title={t('Show this text in the original PDF')} onClick={() => locate(location)}>
-            {detail}<small><ScanText size={13}/>{t('PDF page')} {location.page}</small>
-          </button> : <div key={key} className="ocr-data-field">{detail}</div>
-        })}
+        {result.fields.map(field => <SourceField key={`${field.name}:${field.start}:${field.end}`}
+          field={field} location={source(field)} reader={reader} markdown={markdown} t={t}/>)}
       </div>
     </>}
     {!running && !result && !error && <p className="ocr-data-message">{t('Extract structured fields from the current OCR Markdown.')}</p>}

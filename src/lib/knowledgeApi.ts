@@ -19,7 +19,7 @@ export type LibraryDocument = DocumentMetadata & {
   current_version_id: string | null; latest_version_id: string | null; latest_status: string | null
   can_write: boolean; can_manage_access: boolean
 }
-export type LibraryFilters = { query: string; document_type?: string; tag?: string; workspace_id?: string }
+export type LibraryFilters = { query: string; document_type?: string; media_type?: string; tag?: string; workspace_id?: string }
 export type VersionSummary = {
   id: string; number: number; status: string; created_at: string
   author_user_id: string; parent_id: string | null; revision: number
@@ -84,10 +84,11 @@ export const knowledgeApi = {
   archive: (id: string) => request<void>(`${doc(id)}/archive`, { method: 'POST' }),
   versions: (id: string, signal?: AbortSignal) => request<VersionSummary[]>(`${doc(id)}/versions`, { signal }),
   version: (id: string, revision: string, signal?: AbortSignal) => request<Version>(version(id, revision), { signal }),
-  newVersion: (id: string, file: File, extractFields: boolean) => {
+  newVersion: (id: string, file: File, extractFields: boolean, engine?: string) => {
     const body = new FormData()
     body.append('file', file)
     body.append('extract_fields', String(extractFields))
+    if (engine) body.append('engine', engine)
     return request<Job>(`${doc(id)}/versions`, { method: 'POST', body })
   },
   review: (id: string, item: Version, markdown: string, reviewedValues: (string | null)[]) =>

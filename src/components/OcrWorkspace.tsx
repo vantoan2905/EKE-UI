@@ -10,6 +10,7 @@ import { ArrowDownToLine, Check, Copy, FileImage, FileText, FileUp, ScanText, Sp
 import { API_BASE_URL, TOKEN_KEY } from '../lib/auth'
 import type { TranslationKey } from '../lib/i18n'
 import { MARKDOWN_SCHEMA, ocrMarkdownComponents } from './ocrMarkdown'
+import { StudioSplit, useReader, type ReaderSnapshot } from './StudioSplit'
 import { OcrExtractionPanel } from './OcrExtractionPanel'
 import { readSourceLocations, type OcrSourceLocation } from './ocrSourceLocation'
 import { useOcrExtraction } from './useOcrExtraction'
@@ -31,7 +32,7 @@ function supportsFile(mode: OcrMode | undefined, file: File) {
   return !mode?.file_types.length || mode.file_types.includes(fileType)
 }
 
-export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: File, engine: string, runId?: string, openChat?: boolean, reviewMarkdown?: string) => void }) {
+export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: File, engine: string, runId?: string, openChat?: boolean, reviewMarkdown?: string, reader?: ReaderSnapshot) => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [content, setContent] = useState('')
@@ -78,7 +79,8 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
 
   const request = useRef<AbortController | null>(null)
   const [running, setRunning] = useState(false)
-  const [location, setLocation] = useState<OcrSourceLocation | null>(null)
+  const reader = useReader()
+  const { locate } = reader
   const [result, setResult] = useState<{
     engine: string; pages: number; is_mock: boolean; image_urls?: Record<string, string>;
     markdown: string; source_locations: OcrSourceLocation[]
@@ -89,16 +91,18 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
   const locations = !isImage && result?.markdown === content ? result.source_locations : undefined
   const imageUrls = result?.image_urls
   const markdownComponents = useMemo(
-    () => ocrMarkdownComponents(locations, imageUrls, setLocation, t),
-    [imageUrls, locations, t],
+    () => ocrMarkdownComponents(locations, imageUrls, locate, t),
+    [imageUrls, locations, locate, t],
   )
 
   function resetRequest() {
     request.current?.abort()
     request.current = null
+    reader.position.current = undefined
+    reader.setPane('document')
     setRunning(false)
     setResult(null)
-    setLocation(null)
+    locate(null)
     setOutputMode('edit')
     extraction.reset()
   }
@@ -111,6 +115,7 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
     extraction.reset()
     const controller = new AbortController()
     request.current = controller
+    reader.setPane('results')
     setRunning(true)
     setError(null)
     const body = new FormData()
@@ -141,7 +146,7 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
         || typeof data.engine !== 'string' || !Number.isInteger(data.pages)) throw new Error('Invalid OCR response')
       setContent(data.markdown)
       setOutputMode(data.markdown.trim() ? 'view' : 'edit')
-      setLocation(null)
+      locate(null)
       setResult({
         engine: data.engine, pages: data.pages, is_mock: data.is_mock, image_urls: data.image_urls,
         markdown: data.markdown, source_locations: readSourceLocations(data.source_locations, data.markdown.length, data.pages),
@@ -188,61 +193,74 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
     window.setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  function save(openChat: boolean) {
+    if (!file || !result || !onSave) return
+    onSave(file, result.engine, result.ocr_run_id, openChat, content === result.markdown ? undefined : content,
+      { source: reader.source, position: reader.position.current })
+  }
+
   return <section className="ocr-workspace" aria-label={t('OCR workspace')}>
-    <header className="ocr-heading">
-      <div className="ocr-heading-title"><ScanText size={18} aria-hidden="true"/><h1>{t('OCR workspace')}</h1></div>
-      <div className="ocr-heading-actions">
-        {running && <span role="status" className="ocr-status">{t('Running OCR…')}</span>}
-        {file && result && onSave && <>
-          <button className="ocr-primary" type="button" disabled={running} onClick={() => onSave(file, result.engine, result.ocr_run_id, false, content === result.markdown ? undefined : content)}>{t('Save to library')}</button>
-          {!isImage && <button className="ocr-primary" type="button" disabled={running} onClick={() => onSave(file, result.engine, result.ocr_run_id, true, content === result.markdown ? undefined : content)}>{t('Chat with PDF')}</button>}
-        </>}
-        <label className="ocr-model">
-          <span>{t('OCR model')}{catalog && <small aria-hidden="true"> ({catalog.count})</small>}</span>
-          <select value={mode} disabled={running} onChange={event => {
-            setMode(event.target.value)
-            setError(null)
-          }}>
-            <option value="">{t('Automatic')}</option>
-            {catalog?.modes.map(option => {
-              const translation = OCR_MODE_LABELS[option.name]
-              return <option key={option.name} value={option.name}
-                disabled={!option.installed || Boolean(file && !supportsFile(option, file))}>
-                {translation ? t(translation) : option.name}
-                {!option.installed && ` · ${t('Not installed')}`}
-              </option>
-            })}
-          </select>
-        </label>
-        <button className="ocr-primary" type="button" onClick={() => input.current?.click()}><FileUp size={16}/>{t(file ? 'Replace file' : 'Choose file')}</button>
-        <button className="ocr-run" type="button" disabled={!file || running} onClick={runOcr} aria-label={t('Run OCR')}><ScanText size={16}/><span>{t('Run OCR')}</span></button>
-      </div>
-      <input ref={input} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" onChange={onFile} aria-label={t('Choose a document')} hidden/>
-    </header>
+    <h1 className="sr-only">{t('OCR workspace')}</h1>
+    <input ref={input} type="file" accept="application/pdf,image/png,image/jpeg,image/webp" onChange={onFile} aria-label={t('Choose a document')} hidden/>
     {error && <p className="ocr-error" role="alert">{t(error)}</p>}
     {catalogError && <p className="ocr-error" role="status">{t('OCR model list is unavailable. Automatic mode is still available.')}</p>}
-    <div className="ocr-panels">
+    <StudioSplit reader={reader} t={t} original={
       <section className="ocr-panel ocr-source" aria-label={t('Document preview')}>
         <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon"><FileText size={16}/></span><strong>{t('Original document')}</strong></div><span className="ocr-format">{file ? (isImage ? t('IMAGE') : 'PDF') : t('NO FILE')}</span></div>
-        <div className={'ocr-preview-area ' + (file ? 'ocr-preview-loaded' : '')} onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
-          {!file && <div className={'ocr-dropzone ' + (dragging ? 'ocr-dropzone-active' : '')}><div className="ocr-upload-icon"><FileUp size={24}/><span><Sparkles size={13}/></span></div><h2>{t('Start with a document')}</h2><p>{t('Drag and drop a file here, or choose one from your device.')}</p><button type="button" onClick={() => input.current?.click()}>{t('Browse files')}</button><small>{t('PDF, PNG, JPEG or WebP · up to 25 MB')}</small></div>}
+        <div className={`ocr-preview-area ${file ? 'ocr-preview-loaded' : 'ocr-preview-empty'}${dragging ? ' ocr-dropzone-active' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+          {!file && <div className="ocr-dropzone">
+            <div className="ocr-upload-icon"><FileUp size={24}/><span><Sparkles size={13}/></span></div>
+            <h2>{t('Start with a document')}</h2>
+            <p>{t('Drag and drop a file here, or choose one from your device.')}</p>
+          </div>}
+          <div className="ocr-source-controls">
+            <label className="ocr-model">
+              <span>{t('OCR model')}{catalog && <small aria-hidden="true"> ({catalog.count})</small>}</span>
+              <select value={mode} disabled={running} onChange={event => {
+                setMode(event.target.value)
+                setError(null)
+              }}>
+                <option value="">{t('Automatic')}</option>
+                {catalog?.modes.map(option => {
+                  const translation = OCR_MODE_LABELS[option.name]
+                  return <option key={option.name} value={option.name}
+                    disabled={!option.installed || Boolean(file && !supportsFile(option, file))}>
+                    {translation ? t(translation) : option.name}
+                    {!option.installed && ` · ${t('Not installed')}`}
+                  </option>
+                })}
+              </select>
+            </label>
+            <button className="ocr-primary ocr-choose-file" type="button" onClick={() => input.current?.click()}>
+              <FileUp size={16}/>{t(file ? 'Replace file' : 'Choose file')}
+            </button>
+            <button className="ocr-run" type="button" disabled={!file || running} onClick={runOcr} aria-label={t('Run OCR')}>
+              <ScanText size={16}/><span>{t('Run OCR')}</span>
+            </button>
+          </div>
+          {!file && <small className="ocr-upload-formats">{t('PDF, PNG, JPEG or WebP · up to 25 MB')}</small>}
           {file && preview && isImage && <div className="ocr-image-scroll"><img src={preview} alt={t('Uploaded document preview')} style={{ width: `${zoom}%` }}/></div>}
-          {file && preview && !isImage && (location
-            ? <Suspense fallback={<p className="ocr-pdf-location-loading" role="status">{t('Loading PDF page…')}</p>}>
-                <OcrPdfLocation url={preview} location={location} onClose={() => setLocation(null)} t={t}/>
-              </Suspense>
-            : <iframe className="ocr-pdf" src={preview} title={t('Uploaded PDF preview')}/>)}
+          {file && preview && !isImage && <Suspense fallback={<p role="status">{t('Loading PDF page…')}</p>}>
+            <OcrPdfLocation key={preview} url={preview} reader={reader} t={t}/>
+          </Suspense>}
         </div>
         <div className="ocr-panel-footer">{file ? <><div className="ocr-filename"><FileImage size={15}/><span title={file.name}>{file.name}</span><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small></div><div className="ocr-file-controls">{isImage && <><button type="button" aria-label={t('Zoom out')} onClick={() => setZoom(value => Math.max(50, value - 25))} disabled={zoom <= 50}><ZoomOut size={16}/></button><span>{zoom}%</span><button type="button" aria-label={t('Zoom in')} onClick={() => setZoom(value => Math.min(200, value + 25))} disabled={zoom >= 200}><ZoomIn size={16}/></button></>}<button type="button" aria-label={t('Remove file')} onClick={clearFile}><X size={16}/></button></div></> : <span>{t('No document selected')}</span>}</div>
       </section>
+    }>
       <section className="ocr-panel ocr-output" aria-label={t('OCR result')}>
         <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon ocr-icon-result"><ScanText size={16}/></span><strong>{t('Extracted content')}</strong></div>{outputMode !== 'data' && <div className="ocr-actions"><button type="button" onClick={copyContent} disabled={!content.trim()} aria-label={t('Copy result')}>{copyState === 'copied' ? <Check size={15}/> : <Copy size={15}/>}<span>{t(copyState === 'copied' ? 'Copied' : 'Copy')}</span></button><button type="button" onClick={downloadContent} disabled={!content.trim()} aria-label={t('Download Markdown')}><ArrowDownToLine size={15}/><span>{t('Export')}</span></button></div>}</div>
+        {file && result && onSave && <div className="ocr-output-actions">
+          <button className="knowledge-button" type="button" disabled={running} onClick={() => save(false)}>{t('Save to library')}</button>
+          {!isImage && <button className="ocr-primary" type="button" disabled={running} onClick={() => save(true)}>{t('Chat with PDF')}</button>}
+        </div>}
         <div className="ocr-tabs" role="group" aria-label={t('OCR result')}>
-          <button type="button" aria-pressed={outputMode === 'view'} onClick={() => setOutputMode('view')} disabled={!content.trim()}>{t('View')}</button>
-          <button type="button" aria-pressed={outputMode === 'edit'} onClick={() => setOutputMode('edit')}>{t('Edit')}</button>
-          <button type="button" aria-pressed={outputMode === 'data'} onClick={() => setOutputMode('data')} disabled={running || !content.trim()}>{t('Structured data')}</button>
+          <button type="button" aria-pressed={outputMode !== 'data'}
+            onClick={() => setOutputMode(content.trim() ? 'view' : 'edit')}>Markdown</button>
+          <button type="button" aria-pressed={outputMode === 'data'} onClick={() => setOutputMode('data')}
+            disabled={running || !content.trim()}>{t('Structured data')}</button>
         </div>
         <div className="ocr-editor-wrap">
+          {running && <p role="status" className="ocr-status">{t('Running OCR…')}</p>}
           {outputMode === 'view' && (
             <article className="ocr-markdown" aria-label={t('Markdown preview')} tabIndex={0}>
               <Markdown remarkPlugins={[remarkGfm, remarkMath]}
@@ -252,15 +270,18 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
           )}
           {outputMode === 'edit' && (
             <textarea readOnly={running} aria-label={t('Markdown result')} value={content}
-              onChange={event => { setContent(event.target.value); setLocation(null); setCopyState('idle'); extraction.reset() }}
-              placeholder={t('OCR results will appear here. You can also enter Markdown manually.')} spellCheck={false}/>
+              onChange={event => { setContent(event.target.value); locate(null); setCopyState('idle'); extraction.reset() }}
+              placeholder={running ? undefined : t('OCR results will appear here. You can also enter Markdown manually.')} spellCheck={false}/>
           )}
           {outputMode === 'data' && <OcrExtractionPanel extraction={extraction} markdown={content}
-            filename={file?.name} locations={locations} locate={setLocation} disabled={running} t={t}/>}
+            filename={file?.name} locations={locations} reader={reader} disabled={running} t={t}/>}
         </div>
-        <div className="ocr-panel-footer"><span role="status">{result ? <>{result.is_mock && <strong>{t('Sample result')} · </strong>}{result.engine} · {t('Pages')} {result.pages}</> : t('Manual editing available')}</span><span>{content.length} {t('characters')}</span></div>
+        <div className="ocr-panel-footer">
+          <button type="button" className="knowledge-link" disabled={running || (outputMode === 'edit' && !content.trim())}
+            onClick={() => setOutputMode(outputMode === 'edit' ? 'view' : 'edit')}>{t(outputMode === 'edit' ? 'View' : 'Edit')}</button>
+          <span role="status">{result ? <>{result.is_mock && <strong>{t('Sample result')} · </strong>}{result.engine} · {t('Pages')} {result.pages}</> : !running && t('Manual editing available')}</span><span>{content.length} {t('characters')}</span></div>
         {copyState === 'error' && <p className="ocr-copy-error" role="alert">{t('Unable to copy. Please copy the text manually.')}</p>}
       </section>
-    </div>
+    </StudioSplit>
   </section>
 }

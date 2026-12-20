@@ -3,8 +3,8 @@ import { knowledgeApi, splitList, type AccessSettings, type Identity, type Membe
 import type { TranslationKey } from '../../lib/i18n'
 import { knowledgeError, type KnowledgeTranslator } from './KnowledgeStatus'
 
-export function DocumentAccessPanel({ documentId, identity, t, onSaved }: {
-  documentId: string; identity: Identity; t: KnowledgeTranslator; onSaved: () => void
+export function DocumentAccessPanel({ documentId, title, identity, t, onSaved }: {
+  documentId: string; title: string; identity: Identity; t: KnowledgeTranslator; onSaved: () => void
 }) {
   const [settings, setSettings] = useState<AccessSettings | null>(null)
   const [members, setMembers] = useState<Membership[]>([])
@@ -55,7 +55,14 @@ export function DocumentAccessPanel({ documentId, identity, t, onSaved }: {
           )}/>{member.name} ({member.role})
         </label>)}
       </>}
-      <button type="submit" className="ocr-primary" disabled={busy}>{t('Save permissions')}</button>
+      <div className="knowledge-controls studio-confirm">
+        <div><strong>{title}</strong> · {t(settings.classification === 'internal' ? 'Internal' : 'Confidential')}
+          <small>{t('Departments')} · {departments || '—'} / {t('Projects')} · {projects || '—'}</small>
+          {settings.restricted_access && <small>{t('Account')} · {splitList(grants).map(id =>
+            members.find(member => member.user_id === id)?.name ?? id).join(', ') || '—'}</small>}
+        </div>
+        <button type="submit" className="ocr-primary" disabled={busy}>{t('Save permissions')}</button>
+      </div>
     </form> : !error && <p role="status">{t('Loading document…')}</p>}
   </section>
 }

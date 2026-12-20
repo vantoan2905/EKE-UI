@@ -92,11 +92,12 @@ The language dropdown currently supports English and Vietnamese. To add another 
 
 Register and sign in with an account linked to an organization membership. Start the API, PostgreSQL and ingestion worker before using these screens. A development administrator can provision memberships using the backend's fixture setup.
 
-- **Document Library** lists authorized documents, with type, tag and workspace filters. Writers can upload originals, edit metadata, review Markdown and structured fields, and publish revisions. Save to Library and Chat with PDF in the OCR workspace can reuse persisted OCR artifacts and carry edited Markdown into the review.
-- **Document details** contains the original file, Markdown preview, version history, side-by-side comparison and restore action. Click mapped Markdown blocks or evidence buttons to highlight source PDF regions.
-- **Chat with PDF** scopes questions to the selected published revision. Click citations to locate their source pages. **Knowledge chat** uses the same API across authorized library documents.
-- **Knowledge Graph** shows evidence-linked documents, entities, projects and tags. Search by label, zoom, select a node and open the supporting document.
-- **Access Management** provides organization membership administration for authorized administrators. Document permission controls are available in document details.
+- **Document Library** searches authorized documents by title or published content. Filter by workspace, document type, tag or the file format of the published revision. Open a document by its title. Writers can archive one document from the row menu or select several rows to archive together.
+- **Document details** shows the original file beside Markdown and structured fields. **Run OCR** on a published file creates a new revision for review. Publish the revision before asking questions about it. **Save to library** and **Chat with PDF** in the OCR workspace can reuse a persisted OCR result and carry edited Markdown into the review.
+- **Compare versions** shows the lines or fields added and removed between the baseline under **Compare with** and the selected version. Restoring a published revision creates a new version.
+- **Chat with PDF** scopes questions to the selected published revision. Open an inline citation to see its evidence while keeping the conversation in place. **Knowledge chat** searches across authorized documents and provides a return link from the source.
+- **Knowledge Graph** shows relationships and evidence for a selected node. Open a source and use **Back to entity** to return to the selection.
+- **Access Management** lists accounts, roles, departments and projects. Verify the account and scope next to the save button. Document permissions are available in document details.
 
 The UI reads capabilities from the API. Both English and Vietnamese use the same authenticated services and display processing and request errors.
 
@@ -110,12 +111,16 @@ Choose **Work management** in the navigation to create, update or delete tasks, 
 
 ## OCR workspace
 
+The PDF starts at 55% of the workspace width. Drag the divider or use its arrow keys to resize the panes. Double-click the divider to reset it. Use the page number, zoom and fit-width controls above the PDF. On narrow screens, switch between **Document** and **Results**. Opening a source switches to the document and keeps the selected result in place.
+
 Choose **OCR workspace** in the top navigation to preview a local PDF or image beside an editable Markdown result. PDF, PNG, JPEG and WebP files up to 25 MB are supported. Results open in **View** with formatted headings, tables, lists and LaTeX formulas. Extracted images load from the authenticated API using the image URLs in the OCR response. The editor and Markdown download preserve the source and its relative image references. Choose **Edit** to change the Markdown, then **View** to preview your changes. Copy and export use the latest Markdown. Selecting a file previews it locally. **OCR model** loads the catalog from the backend, shows the registered count, and disables modes that are incompatible with the selected file or missing their runtime. **Automatic** uses the server default. **Run OCR** sends PDFs and images to the authenticated `POST /ocr/markdown` endpoint under the configured API base. Start the stack with the `EKE-Server/compose.gpu.yaml` override to use MinerU. The result footer shows the engine and page count. The mock engine labels its output **Sample result**. For long jobs behind Docker's Nginx proxy, adjust `API_PROXY_READ_TIMEOUT` in `.env`.
 
 After OCR, open **Structured data** and select **Extract fields** to send the
 current Markdown to the configured local SLM. Review the proposed values and
 their quoted evidence. When PDF source locations are available, selecting a
-field opens the corresponding page and highlights the source block. **Export
+field opens the corresponding page and highlights the source block. A field
+with only textual evidence opens the matching Markdown passage. Fields with
+neither form of evidence display **No source available**. **Export
 JSON** downloads the fields, model, evidence offsets and available page
 locations. Editing the Markdown invalidates the previous extraction result.
 The SLM service is enabled through the backend's `compose.slm.yaml` override.
