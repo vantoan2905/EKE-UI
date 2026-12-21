@@ -1,36 +1,34 @@
 import { useEffect, useRef, useState, type ElementType, type PointerEvent as ReactPointerEvent } from 'react'
-import { Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, FileText, LayoutDashboard, LayoutGrid, MessageSquare, Network, Pin, ScanText, Settings, ShieldCheck } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CircleHelp, FileText, LayoutDashboard, LayoutGrid, MessageSquare, Network, Pin, ScanText, Settings, ShieldCheck } from 'lucide-react'
 import type { TranslationKey } from '../lib/i18n'
 import { HoverGroup } from './HoverGroup'
 
-export type WorkspacePage = 'chat' | 'documents' | 'dashboard' | 'work' | 'ocr' | 'access' | 'graph' | 'knowledge-chat'
+export type WorkspacePage = 'chat' | 'documents' | 'dashboard' | 'ocr' | 'access' | 'graph'
 type FeatureId = WorkspacePage | 'settings' | 'help'
 type Feature = { id: FeatureId; label: TranslationKey; icon: ElementType }
 type Translator = (key: TranslationKey) => string
 
 const FEATURES: readonly Feature[] = [
-  { id: 'dashboard', label: 'Role dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Workspace overview', icon: LayoutDashboard },
   { id: 'chat', label: 'Chat', icon: MessageSquare },
   { id: 'documents', label: 'Document management', icon: FileText },
-  { id: 'work', label: 'Work management', icon: ClipboardList },
   { id: 'ocr', label: 'OCR workspace', icon: ScanText },
   { id: 'access', label: 'Access Management', icon: ShieldCheck },
   { id: 'graph', label: 'Knowledge Graph', icon: Network },
-  { id: 'knowledge-chat', label: 'Knowledge chat', icon: MessageSquare },
   { id: 'settings', label: 'Account settings', icon: Settings },
   { id: 'help', label: 'Help', icon: CircleHelp },
 ]
-const DEFAULT_PINNED: FeatureId[] = ['dashboard', 'chat', 'documents', 'work', 'ocr']
-const STORAGE_KEY = 'eke-ops-quick-features-v1'
+const DEFAULT_PINNED: FeatureId[] = ['dashboard', 'chat', 'documents', 'ocr', 'graph']
+const STORAGE_KEY = 'eke-ops-quick-features-v2'
 
 function readPinned(): FeatureId[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('eke-ops-quick-features-v1')
     if (raw === null) return DEFAULT_PINNED
     const value: unknown = JSON.parse(raw)
     if (!Array.isArray(value)) return DEFAULT_PINNED
     const known = new Set<string>(FEATURES.map(feature => feature.id))
-    return [...new Set(value.filter((id): id is FeatureId => typeof id === 'string' && known.has(id)))]
+    return [...new Set(value.map(id => id === 'knowledge-chat' ? 'chat' : id).filter((id): id is FeatureId => typeof id === 'string' && known.has(id)))]
   } catch { return DEFAULT_PINNED }
 }
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { MessageSquare, Plus, Search, X } from 'lucide-react'
-import type { Conversation } from '../../lib/demo'
+import type { Conversation } from '../../lib/chat'
 import type { Language, TranslationKey } from '../../lib/i18n'
 import { Button } from '../ui/button'
 

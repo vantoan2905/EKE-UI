@@ -37,12 +37,16 @@ export type Citation = {
   reference?: string | null
 }
 export type Answer = { answer: string; answer_mode: string; citations: Citation[] }
+export type DocumentText = {
+  id: string; title: string; version: number; classification: string
+  chunks: { id: string; text: string }[]
+}
 export type GraphNode = { id: string; label: string; kind: string }
 export type GraphEdge = { source: string; target: string; relationship: string; document_id: string; version_id: string | null; evidence: string; source_locations: OcrSourceLocation[] }
 export type KnowledgeGraph = { nodes: GraphNode[]; edges: GraphEdge[] }
 
 export class KnowledgeApiError extends Error {
-  constructor(public status: number) { super(`Knowledge API request failed (${status})`) }
+  constructor(public status: number, public detail?: string) { super(`Knowledge API request failed (${status})`) }
 }
 
 async function response(path: string, options: RequestInit = {}) {
@@ -51,7 +55,14 @@ async function response(path: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers)
   headers.set('Authorization', `Bearer ${token}`)
   const result = await fetch(`${API_BASE_URL}${path}`, { ...options, headers })
-  if (!result.ok) throw new KnowledgeApiError(result.status)
+  if (!result.ok) {
+    let detail: string | undefined
+    try {
+      const payload = await result.json()
+      if (typeof payload?.detail === 'string') detail = payload.detail
+    } catch { /* HTTP status is sufficient when no JSON error is returned. */ }
+    throw new KnowledgeApiError(result.status, detail)
+  }
   return result
 }
 
@@ -74,6 +85,7 @@ export const knowledgeApi = {
       ...json('POST', { ...filters, offset, limit: 25 }), signal,
     }),
   document: (id: string, signal?: AbortSignal) => request<LibraryDocument>(`${doc(id)}/library`, { signal }),
+  documentText: (id: string, signal?: AbortSignal) => request<DocumentText>(doc(id), { signal }),
   create: (file: File, metadata: object, runId?: string) => {
     const body = new FormData()
     if (!runId) body.append('file', file)
@@ -105,7 +117,7 @@ export const knowledgeApi = {
   assign: (id: string, email: string, settings: MembershipSettings) => request<Membership>(org(id), json('POST', { email, ...settings })),
   updateMember: (id: string, userId: string, settings: MembershipSettings) =>
     request<Membership>(`${org(id)}/${encodeURIComponent(userId)}`, json('PATCH', settings)),
-  ask: (question: string, documentId?: string, versionId?: string, mode = 'extractive', signal?: AbortSignal) =>
+  ask: (question: string, documentId?: string, versionId?: string, mode?: string, signal?: AbortSignal) =>
     request<Answer>('/chat/ask', {
       ...json('POST', { question, document_id: documentId, version_id: versionId, mode }), signal,
     }),
