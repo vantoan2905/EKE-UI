@@ -574,3 +574,16 @@ button:not(:disabled):active svg{transform:scale(.88)}button:not(:disabled):not(
 .knowledge-node[aria-pressed=true]{outline:2px solid #2563eb;outline-offset:3px}
 .knowledge-evidence{border-top:1px solid var(--border);padding:8px 0;font-size:12px;overflow-wrap:anywhere}
 @media(max-width:760px){.knowledge-preview{height:420px}.knowledge-review,.knowledge-chat,.knowledge-comparison{max-height:none}.knowledge-workspace,.knowledge-details{padding:12px}}
+
+/* Keep the pointer an arrow until an editable text field receives focus. */
+:where(textarea, input:not([type]), input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="tel"], [type="url"], [type="number"])) {
+  cursor: default;
+  caret-color: transparent;
+}
+:where(textarea, input:not([type]), input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="tel"], [type="url"], [type="number"])):focus {
+  cursor: text;
+  caret-color: currentColor;
+}
+:where(textarea, input:not([type]), input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="tel"], [type="url"], [type="number"])):disabled {
+  cursor: not-allowed;
+}
