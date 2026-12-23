@@ -4,7 +4,7 @@ import type { TranslationKey } from '../../lib/i18n'
 import { useKnowledgeIdentity } from './useKnowledgeIdentity'
 import { knowledgeError, type KnowledgeTranslator } from './KnowledgeStatus'
 
-const roles = ['Employee', 'Evaluator', 'AI Engineer', 'Knowledge Manager', 'Organization Admin', 'Platform Admin']
+const roles = ['Employee', 'Evaluator', 'AI Engineer', 'Knowledge Manager', 'Sales Manager', 'Purchase Manager', 'Stock Manager', 'Accounts Manager', 'Organization Admin', 'Platform Admin']
 
 export function AccessManagement({ t }: { t: KnowledgeTranslator }) {
   const { identity, error: identityError } = useKnowledgeIdentity()

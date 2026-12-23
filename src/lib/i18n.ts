@@ -60,6 +60,8 @@ export const translations = {
   'Document Library': 'Thư viện tài liệu',
   'Access Management': 'Quản lý quyền truy cập',
   'Knowledge Graph': 'Đồ thị tri thức',
+  'ERP': 'ERP',
+  'Evaluation': 'Đánh giá',
   'Chat with PDF': 'Trò chuyện với PDF',
   'Knowledge chat': 'Hỏi đáp tri thức',
   'Ask questions about accessible documents.': 'Đặt câu hỏi về các tài liệu được phép truy cập.',

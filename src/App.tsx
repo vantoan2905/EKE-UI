@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Eye, EyeOff, FileText, Languages, LogOut, Menu, MessageSquare, Moon, Network, LayoutDashboard, Layers3, PanelLeftClose, PanelLeftOpen, ScanText, Sun, ShieldCheck, UserRound, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Boxes, Check, ChevronDown, CircleHelp, Eye, EyeOff, FileText, FlaskConical, Languages, LogOut, Menu, MessageSquare, Moon, Network, LayoutDashboard, Layers3, PanelLeftClose, PanelLeftOpen, ScanText, Sun, ShieldCheck, UserRound, X } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { prompts, type AnswerMode } from './lib/chat'
@@ -20,6 +20,8 @@ import { KnowledgeGraphWorkspace } from './components/knowledge/KnowledgeGraphWo
 import type { LibraryUpload } from './components/knowledge/DocumentUpload'
 import { HoverGroup } from './components/HoverGroup'
 import { QuickNavigation, type WorkspacePage } from './components/QuickNavigation'
+import { ErpWorkspace } from './components/erp/ErpWorkspace'
+import { EvaluationDashboard } from './components/evaluation/EvaluationDashboard'
 import { AuthError, TOKEN_KEY, currentAccount, register, requestPasswordReset, resetPassword, signIn, signOut, type Account } from './lib/auth'
 import './style.css'
 import './studio.css'
@@ -367,7 +369,8 @@ function WorkspaceApp() {
     <aside id="workspace-sidebar" style={{ '--sidebar-width': `${dragWidth ?? sidebarWidth}px`, '--sidebar-drag-width': `${dragWidth ?? 64}px` } as React.CSSProperties} className={'sidebar ' + (sidebarOpen ? 'sidebar-open ' : '') + (sidebarCollapsed ? 'sidebar-collapsed ' : '') + (sidebarResizing ? 'sidebar-resizing' : '')}><div className="sidebar-brand"><button className="close-menu has-tooltip" data-tooltip={t('Close the navigation menu')} aria-label={t('Close menu')} onClick={() => setSidebarOpen(false)}><X size={20}/></button></div><nav className="work-sidebar" aria-label={t('Document management')}>
       <div className="sidebar-label">{t('WORKSPACE')}</div>
       {([['dashboard', 'Workspace overview', LayoutDashboard], ['documents', 'Document library', FileText], ['chat', 'Knowledge chat', MessageSquare],
-        ['ocr', 'OCR workspace', ScanText], ['graph', 'Knowledge Graph', Network], ['access', 'Access Management', ShieldCheck]] as const)
+        ['ocr', 'OCR workspace', ScanText], ['graph', 'Knowledge Graph', Network], ['access', 'Access Management', ShieldCheck],
+        ['erp', 'ERP', Boxes], ['evaluation', 'Evaluation', FlaskConical]] as const)
         .map(([target, label, Icon]) => <button key={target} type="button"
           className={'work-sidebar-item ' + (page === target ? 'work-sidebar-active' : '')}
           aria-label={t(label)} title={t(label)} aria-current={page === target ? 'page' : undefined}
@@ -408,6 +411,8 @@ function WorkspaceApp() {
       {page === 'documents' && <div className="page-panel"><DocumentLibrary initialUpload={libraryUpload} onBackToChat={() => setPage('chat')} t={t}/></div>}
       {page === 'access' && <div className="page-panel"><AccessManagement t={t}/></div>}
       {page === 'graph' && <div className="page-panel"><KnowledgeGraphWorkspace t={t}/></div>}
+      {page === 'erp' && <div className="page-panel"><ErpWorkspace/></div>}
+      {page === 'evaluation' && <div className="page-panel"><EvaluationDashboard/></div>}
     </main></div>
   </>
 }
