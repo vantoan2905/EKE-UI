@@ -151,6 +151,14 @@ export function App() {
 
 function WorkspaceApp() {
   const effectsEnabled = useVisualEffects()
+  const [mobileLayout] = useState(() => window.matchMedia?.('(max-width: 760px)'))
+  const [mobile, setMobile] = useState(mobileLayout?.matches ?? false)
+  useEffect(() => {
+    const update = () => setMobile(mobileLayout?.matches ?? false)
+    mobileLayout?.addEventListener('change', update)
+    update()
+    return () => mobileLayout?.removeEventListener('change', update)
+  }, [mobileLayout])
   const [ripple, setRipple] = useState<RippleOrigin | null>(null)
   const [recoveryKey, setRecoveryKey] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('reset-password') || '')
   const recoveryMode = !!recoveryKey
@@ -322,6 +330,7 @@ function WorkspaceApp() {
   )
   if (!account || recoveryMode) return <>{loginLayer}</>
   const showWelcome = page === 'chat' && !active?.messages.length && !source
+  const navigation = <QuickNavigation page={page} t={t} onNavigate={next => { setPage(next); setSidebarOpen(false); setLibraryUpload(null); setSource(null) }} onOpenSettings={openSettings} onOpenHelp={() => setHelpOpen(true)}/>
   return <>
     {loginLayer}
     {ripple && <LoginRipple origin={ripple} finish={setRipple}/>}
@@ -363,7 +372,7 @@ function WorkspaceApp() {
           aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(value => !value)}>
           {sidebarCollapsed ? <PanelRightOpen size={17}/> : <PanelRightClose size={17}/>}
         </button></div>
-      <QuickNavigation page={page} t={t} onNavigate={next => { setPage(next); setSidebarOpen(false); setLibraryUpload(null); setSource(null) }} onOpenSettings={openSettings} onOpenHelp={() => setHelpOpen(true)}/>
+      {!mobile && navigation}
       <HoverGroup className="header-right"><MotionToggle t={t}/><ThemeSwitch dark={dark} onToggle={toggleTheme} t={t}/><LanguageSwitch language={language} onChange={setLanguage}/><button type="button" ref={helpButtonRef} className="header-help has-tooltip tooltip-right" aria-label={t('Help')} data-tooltip={t('Help')} onClick={() => setHelpOpen(true)}><CircleHelp size={18}/></button><button type="button" ref={settingsButtonRef} className="header-account-button has-tooltip tooltip-right" data-tooltip={t('Account settings')} aria-label={t('Account settings')} onClick={openSettings}><UserRound size={18}/></button></HoverGroup></header>
     {sidebarOpen && <button className="mobile-overlay" aria-label={t('Close menu')} onClick={() => setSidebarOpen(false)}/>}
     <aside id="workspace-sidebar" style={{ '--sidebar-width': `${dragWidth ?? sidebarWidth}px`, '--sidebar-drag-width': `${dragWidth ?? 64}px` } as React.CSSProperties} className={'sidebar ' + (sidebarOpen ? 'sidebar-open ' : '') + (sidebarCollapsed ? 'sidebar-collapsed ' : '') + (sidebarResizing ? 'sidebar-resizing' : '')}><div className="sidebar-brand"><button className="close-menu has-tooltip" data-tooltip={t('Close the navigation menu')} aria-label={t('Close menu')} onClick={() => setSidebarOpen(false)}><X size={20}/></button></div><nav className="work-sidebar" aria-label={t('Document management')}>
@@ -413,6 +422,7 @@ function WorkspaceApp() {
       {page === 'graph' && <div className="page-panel"><KnowledgeGraphWorkspace t={t}/></div>}
       {page === 'erp' && <div className="page-panel"><ErpWorkspace/></div>}
       {page === 'evaluation' && <div className="page-panel"><EvaluationDashboard/></div>}
-    </main></div>
+    </main>
+    {mobile && navigation}</div>
   </>
 }

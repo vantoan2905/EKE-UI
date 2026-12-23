@@ -235,12 +235,17 @@ button:hover:not(:disabled) { background-color: var(--muted) }
   .role-metrics button > span:last-child { font-size: 12px }
 }
 @media(max-width:760px) {
-  .app-shell { grid-template: auto minmax(0,1fr) / minmax(0,1fr) }
+  .app-shell { grid-template: auto minmax(0,1fr) auto / minmax(0,1fr) }
   .app-header { flex-wrap: wrap; gap: 4px 8px; padding: 6px 10px }
   .rail-toggle { display: none }
   .header-brand .menu-toggle,.close-menu { display: inline-grid }
   .header-right { margin-inline-start: auto }
-  .app-header .quick-navigation { order: 3; width: 100%; border-radius: 12px }
+  .quick-navigation {
+    grid-row: 3; z-index: 9; border-radius: 0; border-width: 1px 0 0;
+    padding: 4px 10px calc(4px + env(safe-area-inset-bottom));
+  }
+  .quick-menu-trigger, .feature-button { min-width: 44px; height: 44px }
+  .quick-menu { top: auto; bottom: calc(100% + 4px); left: 8px; max-height: calc(100dvh - 64px - env(safe-area-inset-bottom)); overflow-y: auto }
   .quick-scroll { max-width: 100% }
   .main-area { grid-column: 1 }
   .mobile-overlay { display: block; position: fixed; inset: 0; background: #0006; z-index: 20 }

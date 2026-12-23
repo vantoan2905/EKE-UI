@@ -132,7 +132,9 @@ A conversation fills the available workspace on desktop and mobile. Use **Copy**
 
 The sign-in page, assistant and empty OCR preview share a black hole background with copper accents. A ripple spreads from the sign-in button after successful authentication. Use the header to pause visual effects, switch themes or choose English or Vietnamese. The browser remembers these choices. The interface respects the system preference for reduced motion.
 
-Open **All features** to launch a workspace or pin a shortcut. The browser saves your shortcuts. Scroll the shortcut bar horizontally or use its arrows when space is limited.
+On screens up to 760 px wide, the shortcut bar sits at the bottom of the workspace, below the chat composer. Tap **All features** to open the menu above the bar. On wider screens, the shortcut bar appears in the header.
+
+Use **All features** to open a workspace or pin a shortcut. The browser saves your pinned shortcuts. If they do not all fit, swipe or scroll the bar horizontally, or use its arrow buttons.
 
 To add a language, register its code, label and dictionary in `src/lib/i18n.ts`. Answer text comes from the server in the language of the returned evidence.
 
