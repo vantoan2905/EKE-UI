@@ -195,11 +195,10 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
     {catalogError && <p className="ocr-error" role="status">{t('OCR model list is unavailable. Automatic mode is still available.')}</p>}
     <StudioSplit reader={reader} t={t} original={
       <section className="ocr-panel ocr-source" aria-label={t('Document preview')}>
-        <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon"><FileText size={16}/></span><strong>{t('Original document')}</strong></div><span className="ocr-format">{file ? (isImage ? t('IMAGE') : 'PDF') : t('NO FILE')}</span></div>
+        <div className="ocr-panel-header"><div className="ocr-panel-title"><span className="ocr-icon"><FileText size={16}/></span><strong>{t('Original document')}</strong></div>{file && <span className="ocr-format">{isImage ? t('IMAGE') : 'PDF'}</span>}</div>
         <div className={`ocr-preview-area ${file ? 'ocr-preview-loaded' : 'ocr-preview-empty'}${dragging ? ' ocr-dropzone-active' : ''}`} onDragOver={event => { event.preventDefault(); setDragging(true) }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
           {!file && <Galaxy/>}
           {!file && <div className="ocr-dropzone">
-            <h2>{t('Start with a document')}</h2>
             <p>{t('Drag and drop a file here, or choose one from your device.')}</p>
           </div>}
           <div className="ocr-source-controls">
@@ -258,7 +257,7 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
           {outputMode === 'edit' && (
             <textarea readOnly={running} aria-label={t('Markdown result')} value={content}
               onChange={event => { setContent(event.target.value); locate(null); setCopyState('idle'); extraction.reset() }}
-              placeholder={running ? undefined : t('OCR results will appear here. You can also enter Markdown manually.')} spellCheck={false}/>
+              placeholder={running ? undefined : "Markdown"} spellCheck={false}/>
           )}
           {outputMode === 'data' && <OcrExtractionPanel extraction={extraction} markdown={content}
             filename={file?.name} locations={locations} reader={reader} disabled={running} t={t}/>}
@@ -266,7 +265,7 @@ export function OcrWorkspace({ t, onSave }: { t: Translator; onSave?: (file: Fil
         <div className="ocr-panel-footer">
           <button type="button" className="knowledge-link" disabled={running || (outputMode === 'edit' && !content.trim())}
             onClick={() => setOutputMode(outputMode === 'edit' ? 'view' : 'edit')}>{t(outputMode === 'edit' ? 'View' : 'Edit')}</button>
-          <span role="status">{result ? <>{result.is_mock && <strong>{t('Sample result')} · </strong>}{result.engine} · {t('Pages')} {result.pages}</> : !running && t('Manual editing available')}</span><span>{content.length} {t('characters')}</span></div>
+          <span role="status">{result ? <>{result.is_mock && <strong>{t('Sample result')} · </strong>}{result.engine} · {t('Pages')} {result.pages}</> : null}</span><span>{content.length} {t('characters')}</span></div>
         {copyState === 'error' && <p className="ocr-copy-error" role="alert">{t('Unable to copy. Please copy the text manually.')}</p>}
       </section>
     </StudioSplit>

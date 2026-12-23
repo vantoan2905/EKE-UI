@@ -23,6 +23,7 @@ export const translations = {
   'Workspace overview': 'Tổng quan không gian làm việc',
   'Accessible documents': 'Tài liệu có quyền truy cập',
   'Workspaces': 'Không gian làm việc',
+  'No accessible projects.': 'Không có dự án nào bạn có thể truy cập.',
   'No accessible workspaces.': 'Không có không gian làm việc được cấp quyền.',
   'Loading workspace…': 'Đang tải không gian làm việc…',
   'View your account and workspace preferences.': 'Xem tài khoản và tùy chọn không gian làm việc.',

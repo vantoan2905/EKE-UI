@@ -48,7 +48,6 @@ export function DocumentChat({ version, onCitation, t }: {
         <p className="knowledge-answer"><CitedAnswer answer={message.answer} scoped={!!version} onCitation={onCitation} t={t}/></p>
         <small>{t(answerModeLabel(message.answer.answer_mode))}</small>
       </article>)}
-      {!messages.length && <p>{t(version ? 'Ask questions about this document revision.' : 'Ask questions about accessible documents.')}</p>}
     </div>
     {error && <p role="alert" className="knowledge-error">{t(error)}</p>}
     <form onSubmit={ask} className="knowledge-form">

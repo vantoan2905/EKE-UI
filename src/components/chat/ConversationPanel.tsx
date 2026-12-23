@@ -85,7 +85,7 @@ export function ConversationPanel({ conversation, user, t, language, composer, i
     <header className="thread-header">
       <span className="thread-logo"><Sparkles size={23}/></span>
       <div className="thread-identity">
-        <h1>EKE Assistant</h1>
+        <h1>{conversation.title}</h1>
         <time dateTime={date.toISOString()}>{date.toLocaleString(language, { dateStyle: 'medium', timeStyle: 'short' })}</time>
       </div>
       <button className="thread-action has-tooltip tooltip-right" data-tooltip={t('Download conversation')}

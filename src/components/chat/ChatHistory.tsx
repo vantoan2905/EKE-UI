@@ -29,14 +29,16 @@ export function ChatHistory({ chats, activeId, language, t, onCreate, onOpen, on
       onClick={() => { setQuery(''); onCreate() }}>
       <Plus size={18}/><span className="new-chat-label">{t('New conversation')}</span>
     </Button>
-    <label className="history-search">
-      <Search size={16}/>
-      <input type="search" value={query} onChange={event => setQuery(event.target.value)}
-        aria-label={t('Search conversations')} placeholder={t('Search conversations')}/>
-    </label>
-    <div className="history-heading"><span>{t('RECENT')}</span><span>{results.length}</span></div>
+    {(chats.length > 0 || query.length > 0) && <>
+      <label className="history-search">
+        <Search size={16}/>
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)}
+          aria-label={t('Search conversations')} placeholder={t('Search conversations')}/>
+      </label>
+      <div className="history-heading"><span>{t('RECENT')}</span><span>{results.length}</span></div>
+    </>}
     <nav className="history" aria-label={t('Conversation history')}>
-      {!results.length && <p className="history-empty">{t(search ? 'No matching conversations.' : 'Your conversations will appear here.')}</p>}
+      {search && !results.length && <p className="history-empty">{t('No matching conversations.')}</p>}
       {results.map(chat => <div key={chat.id} className={'history-row ' + (chat.id === activeId ? 'history-active' : '')}>
         <button className="history-item" onClick={() => onOpen(chat.id)} aria-label={chat.title}
           aria-current={chat.id === activeId ? 'page' : undefined} title={chat.title}>

@@ -56,6 +56,5 @@ export function OcrExtractionPanel({ extraction, markdown, filename, locations, 
           field={field} location={source(field)} reader={reader} markdown={markdown} t={t}/>)}
       </div>
     </>}
-    {!running && !result && !error && <p className="ocr-data-message">{t('Extract structured fields from the current OCR Markdown.')}</p>}
   </section>
 }

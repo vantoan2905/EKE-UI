@@ -83,6 +83,5 @@ export function ChatComposer({ ref, initialDraft, followUp, t, onSend, mode, onM
         </div>
       </div>}
     </form>
-    <p className={followUp ? 'thread-notice' : 'composer-disclaimer'}>{t('Answers use documents you can access. History stays in this session.')}</p>
   </div>
 }

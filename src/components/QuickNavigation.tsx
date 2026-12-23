@@ -124,7 +124,7 @@ export function QuickNavigation({ page, t, onNavigate, onOpenSettings, onOpenHel
     {scrollState.overflow && scrollState.right && <button type="button" className="quick-arrow quick-arrow-right" aria-label={t('Scroll shortcuts right')} onClick={() => scrollBy(1)}><ChevronRight size={14}/></button>}
     </div>
     {open && <div id="quick-features-menu" className="quick-menu" role="dialog" aria-label={t('All features')}>
-      <div className="quick-menu-heading"><strong>{t('All features')}</strong><span>{t('Choose shortcuts for quick access')}</span></div>
+      <div className="quick-menu-heading"><strong>{t('All features')}</strong></div>
       <div className="quick-menu-list">{FEATURES.map(feature => {
         const Icon = feature.icon
         const isPinned = pinned.includes(feature.id)

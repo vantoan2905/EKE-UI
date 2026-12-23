@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { ArrowDown, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Eye, EyeOff, FileText, Languages, LogOut, Menu, MessageSquare, Moon, Network, LayoutDashboard, ScanText, Settings, Sun, ShieldCheck, Sparkles, UserRound, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Eye, EyeOff, FileText, Languages, LogOut, Menu, MessageSquare, Moon, Network, LayoutDashboard, Layers3, PanelLeftClose, PanelLeftOpen, ScanText, Sun, ShieldCheck, UserRound, X } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { prompts, type AnswerMode } from './lib/chat'
@@ -23,8 +23,6 @@ import { QuickNavigation, type WorkspacePage } from './components/QuickNavigatio
 import { AuthError, TOKEN_KEY, currentAccount, register, requestPasswordReset, resetPassword, signIn, signOut, type Account } from './lib/auth'
 import './style.css'
 import './studio.css'
-import './galaxy.css'
-import './light-text.css'
 import './components/chat/chat.css'
 import { Galaxy, MotionProvider, MotionToggle, useVisualEffects } from './components/Galaxy'
 import { LoginRipple, loginOrigin, type RippleOrigin } from './components/LoginRipple'
@@ -58,9 +56,13 @@ function ThemeSwitch({ dark, onToggle, t }: { dark: boolean; onToggle: () => voi
   return <button type="button" className="theme-toggle has-tooltip tooltip-right" aria-label={label} data-tooltip={label} onClick={onToggle}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
 }
 
-function Brand({ compact = false, t }: { compact?: boolean; t: Translator }) {
-  return <div className="brand has-tooltip" tabIndex={0} aria-label={t('EKE Ops knowledge assistant')} data-tooltip={t('EKE Ops knowledge assistant')}><div className="brand-mark"><span>E</span><span className="brand-spark"><Sparkles size={9} aria-hidden="true"/></span></div>{!compact && <div><div className="brand-name">eke<span>ops</span><span className="brand-dot">.</span></div><div className="brand-sub">KNOWLEDGE ASSISTANT</div></div>}</div>
+function Brand() {
+  return <div className="brand" role="img" aria-label="EKE Ops">
+    <div className="brand-mark" aria-hidden="true"><Layers3 size={23}/></div>
+    <div className="brand-name" aria-hidden="true">eke<span>ops</span></div>
+  </div>
 }
+
 function Login({ onLogin, t, language, onLanguageChange, dark, onToggleTheme }: { onLogin: (account: Account, token: string, origin?: HTMLElement | null) => void; t: Translator; language: Language; onLanguageChange: (language: Language) => void; dark: boolean; onToggleTheme: () => void }) {
   const [resetToken, setResetToken] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('reset-password') || '')
   const [mode, setMode] = useState<'signin' | 'register' | 'setup' | 'forgot' | 'reset'>(() => resetToken ? 'reset' : 'signin')
@@ -131,9 +133,14 @@ function Login({ onLogin, t, language, onLanguageChange, dark, onToggleTheme }: 
       setError(mode === 'reset' && cause instanceof AuthError && (cause.status === 400 || cause.status === 422) ? 'This reset link is invalid or has expired.' : 'Unable to connect to the authentication service.')
     } finally { setBusy(false) }
   }
-  return <main className="login-page"><Galaxy/><div className="login-top"><Brand t={t}/><div className="login-controls"><MotionToggle t={t}/><ThemeSwitch dark={dark} onToggle={onToggleTheme} t={t}/><LanguageSwitch language={language} onChange={onLanguageChange}/></div><span className="login-top-tag"><span className="status-dot"/> {t('KNOWLEDGE WORKSPACE')}</span></div><div className="login-layout"><section className="login-story"><div className="eyebrow"><span className="tiny-line"/> {t('KNOWLEDGE, WITHIN REACH')}</div><h1>{t('The information you need.')}<br/><em>{t('The moment you ask.')}</em></h1><p>{t('A place to explore knowledge, find answers, and spark new ideas.')}</p><div className="login-quote"><div className="quote-icon"><Sparkles size={20}/></div><div><strong>{t('Less searching. More understanding.')}</strong><span>{t('A knowledge assistant for everyday questions.')}</span></div></div></section><section className="login-panel"><div className="login-card"><span className="login-icon"><Sparkles size={21}/></span><div className="auth-mode-panel" key={mode}><div className="eyebrow">{t('START HERE')}</div><h2>{t(mode === 'forgot' ? 'Forgot password' : mode === 'reset' ? 'Reset password' : mode === 'setup' ? 'Set up your profile' : mode === 'signin' ? 'Welcome back' : 'Create account')}<span>.</span></h2><p>{t(mode === 'forgot' ? 'Enter your email to request a reset link.' : mode === 'reset' ? 'Choose a new password for your account.' : mode === 'setup' ? 'Choose your display name.' : mode === 'signin' ? 'Sign in to your account.' : 'Create your account.')}</p>
-  {notice && <p className="auth-notice" role="status">{t(notice)}</p>}{mode === 'forgot' || mode === 'reset' ? <form onSubmit={handleRecovery}>{mode === 'forgot' ? <><label htmlFor="reset-email">{t('Email address')}</label><Input id="reset-email" type="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required autoFocus/></> : <><label htmlFor="reset-password">{t('New password')}</label><Input id="reset-password" type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} minLength={8} maxLength={128} required autoFocus/><label className="auth-password-label" htmlFor="reset-confirm">{t('Confirm password')}</label><Input id="reset-confirm" type="password" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} required/></>}{error && <p className="auth-error" role="alert">{t(error)}</p>}<Button className="login-submit" type="submit" disabled={busy}>{t(mode === 'forgot' ? 'Request reset link' : 'Save new password')} <ArrowRight size={16}/></Button><button className="auth-back" type="button" onClick={() => { setMode('signin'); setNotice(null); setError(null); setPassword(''); setConfirmation(''); setResetToken('') }}>{t('Back to sign in')}</button></form> : mode !== 'setup' ? <><div className="auth-tabs" role="group" aria-label={t('Account')}><button type="button" aria-pressed={mode === 'signin'} onClick={() => { setMode('signin'); setError(null); setPassword(''); setConfirmation('') }}>{t('Sign in')}</button><button type="button" aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError(null); setPassword(''); setConfirmation('') }}>{t('Create account')}</button></div><form onSubmit={handleAuth}><label htmlFor="auth-email">{t('Email address')}</label><Input id="auth-email" type="email" maxLength={254} value={email} onChange={event => { setEmail(event.target.value); setError(null) }} required/><label className="auth-password-label" htmlFor="auth-password">{t('Password')}</label><div className="password-input"><Input id="auth-password" type={showPassword ? 'text' : 'password'} value={password} onChange={event => { setPassword(event.target.value); setError(null) }} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required/><button type="button" aria-label={t(showPassword ? 'Hide password' : 'Show password')} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div>{mode === 'register' && <><label className="auth-password-label" htmlFor="auth-confirm">{t('Confirm password')}</label><Input id="auth-confirm" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmation} onChange={event => { setConfirmation(event.target.value); setError(null) }} required/></>}{mode === 'signin' && <button className="forgot-password-link" type="button" onClick={() => { setMode('forgot'); setError(null); setNotice(null); setPassword(''); setConfirmation('') }}>{t('Forgot password?')}</button>}<p className="password-demo-note">{t('Use a password of at least 8 characters.')}</p>{error && <p className="auth-error" role="alert">{t(error)}</p>}<Button className="login-submit" type="submit" disabled={busy}>{t(mode === 'signin' ? 'Sign in' : 'Continue')} <ArrowRight size={16}/></Button></form></> : <form onSubmit={handleSetup}><label htmlFor="name">{t('Display name')}</label><Input id="name" placeholder={t('e.g. Alex Morgan')} value={name} onChange={event => setName(event.target.value)} maxLength={60} required autoFocus/>{error && <p className="auth-error" role="alert">{t(error)}</p>}<Button className="login-submit" type="submit" disabled={busy}>{t('Finish setup')} <ArrowRight size={16}/></Button><button className="auth-back" type="button" onClick={() => setMode('register')}>{t('Back')}</button></form>}</div>
-</div><p className="login-footer">{t('Designed to keep knowledge within reach.')} <span className="decorative-spark"><Sparkles size={10} aria-hidden="true"/></span></p></section></div><div className="login-bottom"><span>© EKE OPS · KNOWLEDGE ASSISTANT</span><span>{t('DESIGNED FOR BETTER IDEAS')}</span></div></main>
+  return <main className="login-page"><Galaxy/><div className="login-top"><Brand/><div className="login-controls"><MotionToggle t={t}/><ThemeSwitch dark={dark} onToggle={onToggleTheme} t={t}/><LanguageSwitch language={language} onChange={onLanguageChange}/></div></div>
+    <section className="login-layout">
+      <div className="auth-photo" aria-hidden="true"/>
+      <div className="login-card"><div className="auth-mode-panel" key={mode}>
+        <div className="auth-symbol" aria-hidden="true"><Layers3 size={30}/></div>
+        <h1>{t(mode === 'forgot' ? 'Forgot password' : mode === 'reset' ? 'Reset password' : mode === 'setup' ? 'Set up your profile' : mode === 'signin' ? 'Welcome back' : 'Create account')}</h1>
+  {notice && <p className="auth-notice" role="status">{t(notice)}</p>}{mode === 'forgot' || mode === 'reset' ? <form onSubmit={handleRecovery}>{mode === 'forgot' ? <><label htmlFor="reset-email">{t('Email address')}</label><Input id="reset-email" type="email" maxLength={254} value={email} onChange={event => setEmail(event.target.value)} required autoFocus/></> : <><label htmlFor="reset-password">{t('New password')}</label><Input id="reset-password" type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} minLength={8} maxLength={128} required autoFocus/><label className="auth-password-label" htmlFor="reset-confirm">{t('Confirm password')}</label><Input id="reset-confirm" type="password" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} required/></>}{error && <p className="auth-error" role="alert">{t(error)}</p>}<Button className="login-submit" type="submit" disabled={busy}>{t(mode === 'forgot' ? 'Request reset link' : 'Save new password')} <ArrowRight size={16}/></Button><button className="auth-back" type="button" onClick={() => { setMode('signin'); setNotice(null); setError(null); setPassword(''); setConfirmation(''); setResetToken('') }}>{t('Back to sign in')}</button></form> : mode !== 'setup' ? <><div className="auth-tabs" role="group" aria-label={t('Account')}><button type="button" aria-pressed={mode === 'signin'} onClick={() => { setMode('signin'); setError(null); setPassword(''); setConfirmation('') }}>{t('Sign in')}</button><button type="button" aria-pressed={mode === 'register'} onClick={() => { setMode('register'); setError(null); setPassword(''); setConfirmation('') }}>{t('Create account')}</button></div><form onSubmit={handleAuth}><label htmlFor="auth-email">{t('Email address')}</label><Input id="auth-email" type="email" maxLength={254} value={email} onChange={event => { setEmail(event.target.value); setError(null) }} required/><label className="auth-password-label" htmlFor="auth-password">{t('Password')}</label><div className="password-input"><Input id="auth-password" type={showPassword ? 'text' : 'password'} value={password} onChange={event => { setPassword(event.target.value); setError(null) }} autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} required/><button type="button" aria-label={t(showPassword ? 'Hide password' : 'Show password')} aria-pressed={showPassword} onClick={() => setShowPassword(value => !value)}>{showPassword ? <EyeOff size={17}/> : <Eye size={17}/>}</button></div>{mode === 'register' && <><label className="auth-password-label" htmlFor="auth-confirm">{t('Confirm password')}</label><Input id="auth-confirm" type={showPassword ? 'text' : 'password'} autoComplete="new-password" value={confirmation} onChange={event => { setConfirmation(event.target.value); setError(null) }} required/></>}{mode === 'signin' && <button className="forgot-password-link" type="button" onClick={() => { setMode('forgot'); setError(null); setNotice(null); setPassword(''); setConfirmation('') }}>{t('Forgot password?')}</button>}{mode === 'register' && <p className="password-demo-note">{t('Use a password of at least 8 characters.')}</p>}{error && <p className="auth-error" role="alert">{t(error)}</p>}<Button className="login-submit" type="submit" disabled={busy}>{t(mode === 'signin' ? 'Sign in' : 'Continue')} <ArrowRight size={16}/></Button></form></> : <form onSubmit={handleSetup}><label htmlFor="name">{t('Display name')}</label><Input id="name" placeholder={t('e.g. Alex Morgan')} value={name} onChange={event => setName(event.target.value)} maxLength={60} required autoFocus/>{error && <p className="auth-error" role="alert">{t(error)}</p>}<Button className="login-submit" type="submit" disabled={busy}>{t('Finish setup')} <ArrowRight size={16}/></Button><button className="auth-back" type="button" onClick={() => setMode('register')}>{t('Back')}</button></form>}</div>
+</div></section></main>
 }
 
 export function App() {
@@ -183,11 +190,11 @@ function WorkspaceApp() {
     const token = sessionStorage.getItem(TOKEN_KEY)
     if (!token) return
     let active = true
-    currentAccount(token).then(account => { if (active) { setAccount(account); setPage('chat') } }).catch(cause => { if (!active) return; if (cause instanceof AuthError && cause.status === 401) sessionStorage.removeItem(TOKEN_KEY); else setSessionError(true) }).finally(() => { if (active) setRestoring(false) })
+    currentAccount(token).then(account => { if (active) { setAccount(account); setPage('dashboard') } }).catch(cause => { if (!active) return; if (cause instanceof AuthError && cause.status === 401) sessionStorage.removeItem(TOKEN_KEY); else setSessionError(true) }).finally(() => { if (active) setRestoring(false) })
     return () => { active = false }
   }, [])
   const { chats, ask, remove: removeChat, clear: clearChats } = useConversations()
-  const [page, setPage] = useState<WorkspacePage>('chat')
+  const [page, setPage] = useState<WorkspacePage>('dashboard')
   const [libraryUpload, setLibraryUpload] = useState<LibraryUpload | null>(null)
   const [source, setSource] = useState<Citation | null>(null)
   const [mode, setMode] = useState<AnswerMode>('automatic')
@@ -262,7 +269,7 @@ function WorkspaceApp() {
     setRecoveryKey('')
     setSessionError(false)
     setAccount(account)
-    setPage('chat')
+    setPage('dashboard')
   }
   async function logout() {
     const token = sessionStorage.getItem(TOKEN_KEY)
@@ -316,12 +323,13 @@ function WorkspaceApp() {
   return <>
     {loginLayer}
     {ripple && <LoginRipple origin={ripple} finish={setRipple}/>}
-    <div className={'app-shell ' + (page === 'ocr' ? 'ocr-active ' : '') + (settingsOpen || helpOpen ? 'dialog-open' : '')}>{sessionError && <p role="alert">{t('Unable to sign out. Please try again.')}</p>}
+    <div className={'app-shell ' + (page === 'ocr' ? 'ocr-active ' : '') + (settingsOpen || helpOpen ? 'dialog-open' : '')}>
     {settingsOpen && createPortal(<div className="help-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setSettingsOpen(false) }}>
-      <section ref={settingsDialogRef} className="help-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title" aria-describedby="settings-intro">
-        <header className="settings-header"><div><h2 id="settings-title">{t('Account settings')}</h2><p id="settings-intro">{t('View your account and workspace preferences.')}</p></div><button ref={settingsCloseRef} className="help-close" type="button" aria-label={t('Close settings')} onClick={() => setSettingsOpen(false)}><X size={18}/></button></header>
+      <section ref={settingsDialogRef} className="help-dialog settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <header className="settings-header"><div><h2 id="settings-title">{t('Account settings')}</h2></div><button ref={settingsCloseRef} className="help-close" type="button" aria-label={t('Close settings')} onClick={() => setSettingsOpen(false)}><X size={18}/></button></header>
         <div className="settings-layout"><nav className="settings-nav" aria-label={t('Account settings')}><button type="button" className={settingsTab === 'profile' ? 'settings-nav-active' : ''} aria-current={settingsTab === 'profile' ? 'page' : undefined} onClick={() => setSettingsTab('profile')}><UserRound size={16}/><span>{t('Profile')}</span></button><button type="button" className={settingsTab === 'language' ? 'settings-nav-active' : ''} aria-current={settingsTab === 'language' ? 'page' : undefined} onClick={() => setSettingsTab('language')}><Languages size={16}/><span>{t('Language')}</span></button><button type="button" className="settings-nav-logout" onClick={logout}><LogOut size={16}/><span>{t('Sign out')}</span></button></nav>
           <div className="settings-content">
+            {sessionError && <p role="alert">{t('Unable to sign out. Please try again.')}</p>}
             {settingsTab === 'profile' ? <section className="settings-panel">
               <h3>{t('Profile')}</h3>
               <dl className="account-details">
@@ -335,33 +343,43 @@ function WorkspaceApp() {
               </dl>
               {identityError && <p role="alert">{t(identityError === 'denied' ? 'Your account needs an organization membership.' : 'Unable to complete the request. Try again.')}</p>}
               <button className="knowledge-button" type="button" onClick={refreshIdentity}>{t('Refresh membership')}</button>
-            </section> : <div className="settings-panel"><h3>{t('Language')}</h3><p>{t('Settings are stored only in this browser.')}</p><div className="settings-language-control"><span>{t('Language')}</span><LanguageSwitch language={language} onChange={setLanguage}/></div></div>}
+            </section> : <div className="settings-panel"><div className="settings-language-control"><span>{t('Language')}</span><LanguageSwitch language={language} onChange={setLanguage}/></div></div>}
           </div>
         </div>
       </section>
     </div>, document.body)}
     {helpOpen && createPortal(<div className="help-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setHelpOpen(false) }}>
-      <section className="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title" aria-describedby="help-intro">
+      <section className="help-dialog" role="dialog" aria-modal="true" aria-labelledby="help-title">
         <div className="help-dialog-header"><div className="help-dialog-icon"><CircleHelp size={22}/></div><button ref={helpCloseRef} className="help-close" type="button" aria-label={t('Close help')} onClick={() => setHelpOpen(false)}><X size={20}/></button></div>
-        <div className="help-eyebrow">EKE OPS</div><h2 id="help-title">{t('About EKE Ops')}</h2><p id="help-intro">{t('Explore the knowledge assistant')}</p>
+        <h2 id="help-title">{t('About EKE Ops')}</h2>
         <div className="help-items"><div><MessageSquare size={18}/><span>{t('Ask a question or choose a suggestion to start a conversation.')}</span></div><div><BookOpen size={18}/><span>{t('Conversation history stays in the current session.')}</span></div><div><ShieldCheck size={18}/><span>{t('Answers are retrieved from documents your account can access.')}</span></div></div>
       </section>
     </div>, document.body)}
-    <header className="app-header"><div className="header-brand"><Brand t={t}/></div><QuickNavigation page={page} t={t} onNavigate={next => { setPage(next); setSidebarOpen(false); setLibraryUpload(null); setSource(null) }} onOpenSettings={openSettings} onOpenHelp={() => setHelpOpen(true)}/><button className="menu-toggle has-tooltip" data-tooltip={t('Open the navigation menu')} aria-label={t('Open menu')} onClick={() => setSidebarOpen(true)}><Menu size={21}/></button><div className="breadcrumb"><span className="has-tooltip" tabIndex={0} data-tooltip={t('Current workspace')}>{t('WORKSPACE')}</span><span className="breadcrumb-slash">/</span><strong>{t(page === 'chat' ? 'Knowledge assistant' : page === 'documents' ? 'Document management' : page === 'ocr' ? 'OCR workspace' : page === 'access' ? 'Access Management' : page === 'graph' ? 'Knowledge Graph' : 'Workspace overview')}</strong></div><HoverGroup className="header-right"><MotionToggle t={t}/><ThemeSwitch dark={dark} onToggle={toggleTheme} t={t}/><LanguageSwitch language={language} onChange={setLanguage}/>{identity && <span className="workspace-role" title={identity.role}>{t(identity.role as TranslationKey)}</span>}<span className="header-divider"/><button type="button" ref={helpButtonRef} className="header-help has-tooltip tooltip-right" aria-label={t('Help')} data-tooltip={t('Help')} onClick={() => setHelpOpen(true)}><CircleHelp size={18}/></button><button type="button" ref={settingsButtonRef} className="header-account-button has-tooltip" data-tooltip={t('Account settings')} aria-label={t('Account settings')} onClick={openSettings}><Settings size={18}/></button><button type="button" className="header-account-button has-tooltip" data-tooltip={t('Sign out')} aria-label={t('Sign out')} onClick={logout}><LogOut size={18}/></button><div className="avatar avatar-small has-tooltip tooltip-right" data-hover-highlight tabIndex={0} aria-label={t('Your account')} data-tooltip={t('Your account')}>{user.charAt(0).toLocaleUpperCase('en')}</div></HoverGroup></header>
+    <header className="app-header"><div className="header-brand"><button type="button" className="menu-toggle" aria-controls="workspace-sidebar" aria-expanded={sidebarOpen} aria-label={t('Open menu')} onClick={() => setSidebarOpen(true)}><Menu size={19}/></button><Brand/>
+        <button type="button" className="rail-toggle" aria-controls="workspace-sidebar"
+          aria-label={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')}
+          aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(value => !value)}>
+          {sidebarCollapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}
+        </button></div>
+      <QuickNavigation page={page} t={t} onNavigate={next => { setPage(next); setSidebarOpen(false); setLibraryUpload(null); setSource(null) }} onOpenSettings={openSettings} onOpenHelp={() => setHelpOpen(true)}/>
+      <HoverGroup className="header-right"><MotionToggle t={t}/><ThemeSwitch dark={dark} onToggle={toggleTheme} t={t}/><LanguageSwitch language={language} onChange={setLanguage}/><button type="button" ref={helpButtonRef} className="header-help has-tooltip tooltip-right" aria-label={t('Help')} data-tooltip={t('Help')} onClick={() => setHelpOpen(true)}><CircleHelp size={18}/></button><button type="button" ref={settingsButtonRef} className="header-account-button has-tooltip tooltip-right" data-tooltip={t('Account settings')} aria-label={t('Account settings')} onClick={openSettings}><UserRound size={18}/></button></HoverGroup></header>
     {sidebarOpen && <button className="mobile-overlay" aria-label={t('Close menu')} onClick={() => setSidebarOpen(false)}/>}
-    <aside id="workspace-sidebar" hidden={page === 'ocr'} style={{ '--sidebar-width': `${dragWidth ?? sidebarWidth}px`, '--sidebar-drag-width': `${dragWidth ?? 64}px` } as React.CSSProperties} className={'sidebar ' + (sidebarOpen ? 'sidebar-open ' : '') + (sidebarCollapsed ? 'sidebar-collapsed ' : '') + (sidebarResizing ? 'sidebar-resizing' : '')}><div className="sidebar-brand"><button className="close-menu has-tooltip" data-tooltip={t('Close the navigation menu')} aria-label={t('Close menu')} onClick={() => setSidebarOpen(false)}><X size={20}/></button></div>{page === 'chat' ? <ChatHistory chats={chats} activeId={activeId} t={t} language={language}
-      onCreate={createChat} onDelete={deleteConversation}
-      onOpen={switchChat}/> : <nav className="document-sidebar work-sidebar studio-sidebar" aria-label={t('Document management')}>
-      <div className="sidebar-label">{t('DOCUMENTS')}</div>
+    <aside id="workspace-sidebar" style={{ '--sidebar-width': `${dragWidth ?? sidebarWidth}px`, '--sidebar-drag-width': `${dragWidth ?? 64}px` } as React.CSSProperties} className={'sidebar ' + (sidebarOpen ? 'sidebar-open ' : '') + (sidebarCollapsed ? 'sidebar-collapsed ' : '') + (sidebarResizing ? 'sidebar-resizing' : '')}><div className="sidebar-brand"><button className="close-menu has-tooltip" data-tooltip={t('Close the navigation menu')} aria-label={t('Close menu')} onClick={() => setSidebarOpen(false)}><X size={20}/></button></div><nav className="work-sidebar" aria-label={t('Document management')}>
+      <div className="sidebar-label">{t('WORKSPACE')}</div>
       {([['dashboard', 'Workspace overview', LayoutDashboard], ['documents', 'Document library', FileText], ['chat', 'Knowledge chat', MessageSquare],
-        ['graph', 'Knowledge Graph', Network], ['access', 'Access Management', ShieldCheck]] as const)
+        ['ocr', 'OCR workspace', ScanText], ['graph', 'Knowledge Graph', Network], ['access', 'Access Management', ShieldCheck]] as const)
         .map(([target, label, Icon]) => <button key={target} type="button"
           className={'work-sidebar-item ' + (page === target ? 'work-sidebar-active' : '')}
-          aria-label={t(label)} aria-current={page === target ? 'page' : undefined}
-          onClick={() => { setPage(target); setSidebarOpen(false); setLibraryUpload(null) }}>
+          aria-label={t(label)} title={t(label)} aria-current={page === target ? 'page' : undefined}
+          onClick={() => { setPage(target); setSidebarOpen(false); setLibraryUpload(null); setSource(null) }}>
           <Icon size={17}/><span>{t(label)}</span>
         </button>)}
-    </nav>}<div className="sidebar-resize" role="separator" tabIndex={0} aria-label={t('Resize sidebar')} aria-orientation="vertical" aria-valuemin={64} aria-valuemax={420} aria-valuenow={sidebarCollapsed ? 64 : sidebarWidth}
+    </nav>
+      {page === 'chat' && <ChatHistory chats={chats} activeId={activeId} t={t} language={language}
+      onCreate={createChat} onDelete={deleteConversation}
+      onOpen={switchChat}/>}
+      <div className="rail-account"><span aria-hidden="true">{user.slice(0, 1)}</span><div><strong>{user}</strong><small>{account.email}</small></div></div>
+      <div className="sidebar-resize" role="separator" tabIndex={0} aria-label={t('Resize sidebar')} aria-orientation="vertical" aria-valuemin={64} aria-valuemax={420} aria-valuenow={sidebarCollapsed ? 64 : sidebarWidth}
       onPointerDown={event => { if (event.button !== 0) return; const width = sidebarCollapsed ? 64 : sidebarWidth; resizeStart.current = { x: event.clientX, width, current: width }; setDragWidth(width); setSidebarResizing(true); event.currentTarget.setPointerCapture(event.pointerId) }}
       onPointerMove={event => { if (resizeStart.current) { const width = Math.max(64, Math.min(420, resizeStart.current.width + event.clientX - resizeStart.current.x)); resizeStart.current.current = width; setDragWidth(width); setSidebarCollapsed(width <= 150) } }}
       onPointerUp={finishSidebarResize} onPointerCancel={finishSidebarResize} onLostPointerCapture={finishSidebarResize}
@@ -372,7 +390,7 @@ function WorkspaceApp() {
         {active?.messages.length ? <ConversationPanel key={active.id} conversation={active} user={user} t={t}
           language={language} composer={composer} initialDraft={initialDraft} onSend={send} mode={mode} onModeChange={setMode} disabled={!canAsk} onCitation={openCitation}/> : <>
         <div className="chat-scroll"><div className="chat-content chat-empty">
-        <section className="welcome"><h1>{t('Hello,')} {user}<span>.</span><br/><em>{t('What would you like to explore today?')}</em></h1><p>{t('Ask questions about accessible documents.')}</p>
+        <section className="welcome"><h1>{t('Hello,')} {user}<span>.</span></h1>
           {!identity ? <div className="welcome-access" role={identityError ? 'alert' : 'status'}>
             {t(identityError === 'denied' ? 'Your account needs an organization membership.' : identityError ? 'Unable to complete the request. Try again.' : 'Loading workspace…')}
             {identityError && <button type="button" className="knowledge-button" onClick={refreshIdentity}>{t('Try again')}</button>}
@@ -390,6 +408,6 @@ function WorkspaceApp() {
       {page === 'documents' && <div className="page-panel"><DocumentLibrary initialUpload={libraryUpload} onBackToChat={() => setPage('chat')} t={t}/></div>}
       {page === 'access' && <div className="page-panel"><AccessManagement t={t}/></div>}
       {page === 'graph' && <div className="page-panel"><KnowledgeGraphWorkspace t={t}/></div>}
-      {page !== 'chat' && <footer className="app-footer"><span>EKE OPS <span className="decorative-spark"><Sparkles size={10} aria-hidden="true"/></span> KNOWLEDGE ASSISTANT</span><span>{t('KNOWLEDGE STARTS WITH A QUESTION')} <ArrowDown size={12}/></span></footer>}</main></div>
+    </main></div>
   </>
 }
