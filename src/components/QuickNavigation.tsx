@@ -1,36 +1,36 @@
 import { useEffect, useRef, useState, type ElementType, type PointerEvent as ReactPointerEvent } from 'react'
-import { Check, ChevronLeft, ChevronRight, CircleHelp, ClipboardList, FileText, LayoutDashboard, LayoutGrid, MessageSquare, Network, Pin, ScanText, Settings, ShieldCheck } from 'lucide-react'
+import { Boxes, Check, ChevronLeft, ChevronRight, CircleHelp, FileText, FlaskConical, LayoutDashboard, LayoutGrid, MessageSquare, Network, Pin, ScanText, Settings, ShieldCheck } from 'lucide-react'
 import type { TranslationKey } from '../lib/i18n'
 import { HoverGroup } from './HoverGroup'
 
-export type WorkspacePage = 'chat' | 'documents' | 'dashboard' | 'work' | 'ocr' | 'access' | 'graph' | 'knowledge-chat'
+export type WorkspacePage = 'chat' | 'documents' | 'dashboard' | 'ocr' | 'access' | 'graph' | 'erp' | 'evaluation'
 type FeatureId = WorkspacePage | 'settings' | 'help'
 type Feature = { id: FeatureId; label: TranslationKey; icon: ElementType }
 type Translator = (key: TranslationKey) => string
 
 const FEATURES: readonly Feature[] = [
-  { id: 'dashboard', label: 'Role dashboard', icon: LayoutDashboard },
+  { id: 'dashboard', label: 'Workspace overview', icon: LayoutDashboard },
   { id: 'chat', label: 'Chat', icon: MessageSquare },
   { id: 'documents', label: 'Document management', icon: FileText },
-  { id: 'work', label: 'Work management', icon: ClipboardList },
   { id: 'ocr', label: 'OCR workspace', icon: ScanText },
   { id: 'access', label: 'Access Management', icon: ShieldCheck },
   { id: 'graph', label: 'Knowledge Graph', icon: Network },
-  { id: 'knowledge-chat', label: 'Knowledge chat', icon: MessageSquare },
+  { id: 'erp', label: 'ERP', icon: Boxes },
+  { id: 'evaluation', label: 'Evaluation', icon: FlaskConical },
   { id: 'settings', label: 'Account settings', icon: Settings },
   { id: 'help', label: 'Help', icon: CircleHelp },
 ]
-const DEFAULT_PINNED: FeatureId[] = ['dashboard', 'chat', 'documents', 'work', 'ocr']
-const STORAGE_KEY = 'eke-ops-quick-features-v1'
+const DEFAULT_PINNED: FeatureId[] = ['dashboard', 'chat', 'documents', 'ocr', 'graph']
+const STORAGE_KEY = 'eke-ops-quick-features-v2'
 
 function readPinned(): FeatureId[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem('eke-ops-quick-features-v1')
     if (raw === null) return DEFAULT_PINNED
     const value: unknown = JSON.parse(raw)
     if (!Array.isArray(value)) return DEFAULT_PINNED
     const known = new Set<string>(FEATURES.map(feature => feature.id))
-    return [...new Set(value.filter((id): id is FeatureId => typeof id === 'string' && known.has(id)))]
+    return [...new Set(value.map(id => id === 'knowledge-chat' ? 'chat' : id).filter((id): id is FeatureId => typeof id === 'string' && known.has(id)))]
   } catch { return DEFAULT_PINNED }
 }
 
@@ -126,7 +126,7 @@ export function QuickNavigation({ page, t, onNavigate, onOpenSettings, onOpenHel
     {scrollState.overflow && scrollState.right && <button type="button" className="quick-arrow quick-arrow-right" aria-label={t('Scroll shortcuts right')} onClick={() => scrollBy(1)}><ChevronRight size={14}/></button>}
     </div>
     {open && <div id="quick-features-menu" className="quick-menu" role="dialog" aria-label={t('All features')}>
-      <div className="quick-menu-heading"><strong>{t('All features')}</strong><span>{t('Choose shortcuts for quick access')}</span></div>
+      <div className="quick-menu-heading"><strong>{t('All features')}</strong></div>
       <div className="quick-menu-list">{FEATURES.map(feature => {
         const Icon = feature.icon
         const isPinned = pinned.includes(feature.id)

@@ -70,10 +70,6 @@ export function MotionToggle({ t }: { t: (key: TranslationKey) => string }) {
     aria-label={label} data-tooltip={label}><Icon size={16}/></button>
 }
 
-const stars = Array.from({ length: 54 }, (_, i) => (
-  <i key={i} style={{ left: (i * 37.7) % 100 + '%', top: (i * 13.1) % 66 + '%', animationDelay: -i * 1.73 + 's' }}/>
-))
-
 export function Galaxy() {
   const canvas = useRef<HTMLCanvasElement>(null)
   const playing = useVisualEffects()
@@ -83,6 +79,6 @@ export function Galaxy() {
     }
   }, [playing])
   return <div className="galaxy" aria-hidden="true" data-motion={playing}>
-    {playing && <><div className="sky">{stars}<span/></div><canvas ref={canvas}/></>}
+    {playing && <canvas ref={canvas}/>}
   </div>
 }

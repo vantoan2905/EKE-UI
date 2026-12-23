@@ -38,7 +38,7 @@ export function animateForeground(canvas: HTMLCanvasElement) {
     if (time - last < 1000 / 30) return
     last = time
     ctx.clearRect(0, 0, width, height)
-    ctx.fillStyle = '#ffb765'
+    ctx.fillStyle = '#c0c0c0'
     for (let i = 0; i < 52; i++) {
       const speed = .55 + (i * .618) % 1
       const rise = (i * .371 + time * speed / 12500) % 1
@@ -56,10 +56,10 @@ export function animateForeground(canvas: HTMLCanvasElement) {
         ctx.beginPath()
         ctx.ellipse(wave.x, wave.y, radius, radius * .17, 0, 0, Math.PI * 2)
         ctx.lineWidth = 2.5
-        ctx.strokeStyle = '#431b0b'
+        ctx.strokeStyle = '#222222'
         ctx.stroke()
         ctx.lineWidth = 1
-        ctx.strokeStyle = '#ffc279'
+        ctx.strokeStyle = '#cacaca'
         ctx.stroke()
       }
     }

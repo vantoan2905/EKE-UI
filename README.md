@@ -2,32 +2,45 @@
 
 EKE-UI is the React and TypeScript frontend for EKE Ops. Use it to review OCR results against the original PDF, compare revisions and follow citations back to the source.
 
-[Run locally](#run-locally) · [Demo accounts](#demo-accounts) · [Knowledge assistant](#knowledge-assistant) · [OCR workspace](#ocr-workspace) · [Document and knowledge features](#document-and-knowledge-features)
+[Run locally](#run-locally) · [Accounts and membership](#accounts-and-membership) · [Knowledge assistant](#knowledge-assistant) · [OCR workspace](#ocr-workspace) · [Document and knowledge features](#document-and-knowledge-features)
 
 ## Interface preview
 
-These screenshots show the running frontend with fictional records and simulated API responses. The invoice example follows the same amount from OCR to a cited answer.
+The views below were captured against a running FastAPI server and a separate PostgreSQL database containing the project's synthetic fixture, with demo ERP records created through the API. The workspace navigation sits in a vertical sidebar on the right; on narrow screens it opens as a drawer from the right edge.
 
 | Sign in | Knowledge assistant |
 | --- | --- |
-| ![Sign-in form over the black hole background](docs/images/sign-in.png) | ![Demo conversation with search and follow-up prompts](docs/images/chat.png) |
-| **Review OCR** | **Chat with PDF** |
-| ![Invoice total highlighted on the original PDF beside the Markdown result](docs/images/ocr-result.png) | ![Answer with an open citation to the total on page one](docs/images/pdf-chat.png) |
+| ![Sign-in form beside the reading room background](docs/images/sign-in.png) | ![Server-generated extractive answer with citations](docs/images/chat.png) |
+| **Source viewer** | **Workspace overview** |
+| ![Open the cited document revision](docs/images/chat-source.png) | ![Authorized document and workspace counts](docs/images/dashboard.png) |
 
 <details>
-<summary>Document Library, OCR, versions and permissions</summary>
+<summary>Document library, OCR and permissions</summary>
 
 | Document Library | OCR workspace |
 | --- | --- |
-| ![Document search, filters and published versions](docs/images/documents.png) | ![File and model selection in the preview pane](docs/images/ocr.png) |
+| ![Authorized document search and filters](docs/images/documents.png) | ![File and model selection in the preview pane](docs/images/ocr.png) |
+| **Knowledge Graph** | **Access Management** |
+| ![Document relationships with evidence](docs/images/graph.png) | ![Server-assigned member roles and scopes](docs/images/access.png) |
+
+Earlier PDF review captures use simulated invoice OCR and show the document comparison workflow.
+
+| Review OCR | Chat with PDF |
+| --- | --- |
+| ![Total highlighted in the PDF beside Markdown](docs/images/ocr-result.png) | ![Citation to the total on page one](docs/images/pdf-chat.png) |
 | **Structured data** | **Compare versions** |
-| ![Total field linked to the highlighted amount](docs/images/fields.png) | ![Changed invoice amounts in two revisions](docs/images/versions.png) |
-| **Knowledge chat** | **Knowledge Graph** |
-| ![Cross-document answer with a citation to the Atlas invoice](docs/images/knowledge-chat.png) | ![Finance tag with its related documents and source links](docs/images/graph.png) |
+| ![Total field linked to the PDF](docs/images/fields.png) | ![Changed invoice amounts in two revisions](docs/images/versions.png) |
 
-**Access Management**
+</details>
 
-![Member roles and scopes with an open membership editor](docs/images/access.png)
+<details>
+<summary>ERP and evaluation</summary>
+
+| ERP document | ERP reports |
+| --- | --- |
+| ![Submitted sales order with its next documents](docs/images/erp.png) | ![Trial balance for the demo company](docs/images/erp-reports.png) |
+| **Evaluation** | |
+| ![Two retrieval runs compared metric by metric](docs/images/evaluation.png) | |
 
 </details>
 
@@ -36,24 +49,13 @@ These screenshots show the running frontend with fictional records and simulated
 
 | New conversation | Dark theme |
 | --- | --- |
-| ![Assistant welcome screen and sample questions](docs/images/welcome.png) | ![Conversation with the dark theme enabled](docs/images/chat-dark.png) |
+| ![Assistant welcome screen](docs/images/welcome.png) | ![Conversation with the dark theme enabled](docs/images/chat-dark.png) |
 | **Create an account** | **Forgot password** |
 | ![Registration form](docs/images/registration.png) | ![Password reset request](docs/images/forgot-password.png) |
 | **Account settings** | **Help** |
-| ![Demo profile editor](docs/images/settings.png) | ![Help dialog describing the sample replies](docs/images/help.png) |
+| ![Account and membership from the API](docs/images/settings.png) | ![Help dialog](docs/images/help.png) |
 
-[View the mobile conversation in Vietnamese](docs/images/chat-mobile.png)
-
-</details>
-
-<details>
-<summary>Manager dashboard and work management</summary>
-
-| Role dashboard | Tasks |
-| --- | --- |
-| ![Manager metrics and quick actions](docs/images/dashboard.png) | ![Sample tasks and completion status](docs/images/tasks.png) |
-| **Approvals** | **Notifications** |
-| ![Review queue and approval actions](docs/images/approvals.png) | ![Local task and approval updates](docs/images/notifications.png) |
+On mobile: [conversation with Vietnamese controls](docs/images/chat-mobile.png) · [navigation drawer](docs/images/mobile-menu.png)
 
 </details>
 
@@ -100,25 +102,31 @@ docker run -d --name eke-ops-frontend --env-file .env -p 5173:80 eke-ops-fronten
 
 For same-origin `/api` requests, build with the default `/api` value and set `API_UPSTREAM` on the frontend container to the backend's reachable `host:port` (HTTP). The frontend Compose configuration defaults to `api:8000`. The `npm run preview` command serves a static build and does not provide the Vite development proxy.
 
-## Demo accounts
+## Accounts and membership
 
-Register with an email, a password of at least eight characters and a display name. The UI uses the API to register, log in, validate and revoke JWT sessions. The token is stored in the tab's `sessionStorage` and checked again on reload. Use test credentials because the demo skips email verification. Accounts from the earlier browser-only demo must be registered again.
+Register with an email, a password of at least eight characters and a display name. The UI uses the server to register, log in, validate and revoke JWT sessions. The token is stored in the tab's `sessionStorage` and checked again on reload. The backend's local authentication mode currently does not verify email addresses, so use development credentials.
 
-The selected demo role changes the dashboard. The server determines document permissions from organization membership. Sample profile details and demo conversations remain in `localStorage` after sign-out. Clear the browser's site data to remove them.
+The account profile comes from `GET /auth/me`. The organization, assigned role, departments, projects and capabilities come from `GET /identity/me`. An unlinked account can use the authenticated OCR workspace. A membership administrator must assign the account a document identity before it can ask questions or read documents.
+
+The workspace overview calls the authorized document search to obtain the document count and displays the workspaces and projects from the account membership.
 
 ## Knowledge assistant
 
-Choose a conversation based on the source you want to use.
-
 | Workspace | Answer source | Where to start |
 | --- | --- | --- |
-| **Knowledge assistant** | Predefined English and Vietnamese replies from `src/lib/demo.ts` | Choose a suggested question or start a new conversation. |
-| **Chat with PDF** | One published document revision | Open a document in the library, select a revision and choose **Chat with PDF**. |
-| **Knowledge chat** | Documents the signed-in account can read | Open **Document management** and choose **Knowledge chat**. |
+| **Knowledge assistant (Chat)** | Authorized documents | Enter a question or choose a suggestion. |
+| **Chat with PDF** | One published document revision | Open a document in the library and choose **Chat with PDF**. |
 
-In the demo assistant, **Search conversations** matches titles and message text. Choose **Reuse question** to edit a previous question before sending it. Press **Enter** to send or **Shift+Enter** for a new line. Switching between existing conversations keeps unsent drafts in memory until you reload or sign out.
+Both send the current question to the authenticated `POST /chat/ask` endpoint.
+**Automatic (server default)** uses the provider configured by the backend.
+Choose **ChatGPT (OpenAI)** for OpenAI-generated answers, **Extractive evidence**
+for excerpts or **Local SLM** for the configured local model. Configure the
+OpenAI API key and model in the backend `.env`. Open a citation to inspect its
+source and return to the conversation.
 
-A conversation fills the available workspace on desktop and mobile. The message history scrolls independently so the composer stays visible. Use **Copy** for one answer or **Download conversation** for a plain-text transcript, including the values from sample charts.
+**Search conversations** searches the current session. Choose **Reuse question** to edit a previous question. Press **Enter** to send or **Shift+Enter** for a new line. The server currently accepts individual questions. The transcript and drafts are kept in memory until reload or sign-out.
+
+A conversation fills the available workspace on desktop and mobile. Use **Copy** or **Download conversation** to export retrieved evidence and source references.
 
 ### Appearance and navigation
 
@@ -126,7 +134,7 @@ The sign-in page, assistant and empty OCR preview share a black hole background 
 
 Open **All features** to launch a workspace or pin a shortcut. The browser saves your shortcuts. Scroll the shortcut bar horizontally or use its arrows when space is limited.
 
-To add a language, register its code, label and dictionary in `src/lib/i18n.ts`. Add matching sample replies in `src/lib/demo.ts`.
+To add a language, register its code, label and dictionary in `src/lib/i18n.ts`. Answer text comes from the server in the language of the returned evidence.
 
 ## Document and knowledge features
 
@@ -144,10 +152,6 @@ The UI reads capabilities from the API. Both English and Vietnamese use the same
 ## Password reset demo
 
 Choose **Forgot password?** on the sign-in screen and enter the account email. In the local Compose demo, find the one-time link in `docker compose logs api`, open it, and set a new password. No email is sent. The link expires after 15 minutes. Changing the password revokes existing sessions. This is for local demo use because the reset link is written to the API log.
-
-## Demo work and approvals
-
-Choose **Work management** in the navigation to create, update or delete tasks, review sample approval requests and inspect generated notifications. Data is stored in `localStorage`, shared within the browser and not synchronized with the backend. These are demo workflows, not real authorization, notification or approval services.
 
 ## OCR workspace
 
