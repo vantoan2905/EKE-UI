@@ -77,9 +77,9 @@ export function EvaluationDashboard({ pollMs = POLL_MS }: { pollMs?: number }) {
   const [baseline, candidate] = pair.map(id => runs.find(run => run.id === id))
   const finished = runs.filter(run => TERMINAL_STATUSES.has(run.status))
   return (
-    <div className="space-y-4 p-4">
+    <div className="tool-page">
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-semibold">Evaluation</h1>
+        <h1>Evaluation</h1>
         <label className="text-sm">
           Experiment{' '}
           <select value={experimentId} onChange={event => setExperimentId(event.target.value)}

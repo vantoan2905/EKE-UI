@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
-import { ArrowRight, BookOpen, Boxes, Check, ChevronDown, CircleHelp, Eye, EyeOff, FileText, FlaskConical, Languages, LogOut, Menu, MessageSquare, Moon, Network, LayoutDashboard, Layers3, PanelLeftClose, PanelLeftOpen, ScanText, Sun, ShieldCheck, UserRound, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Boxes, Check, ChevronDown, CircleHelp, Eye, EyeOff, FileText, FlaskConical, Languages, LogOut, Menu, MessageSquare, Moon, Network, LayoutDashboard, Layers3, PanelRightClose, PanelRightOpen, ScanText, Sun, ShieldCheck, UserRound, X } from 'lucide-react'
 import { Button } from './components/ui/button'
 import { Input } from './components/ui/input'
 import { prompts, type AnswerMode } from './lib/chat'
@@ -361,7 +361,7 @@ function WorkspaceApp() {
         <button type="button" className="rail-toggle" aria-controls="workspace-sidebar"
           aria-label={t(sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar')}
           aria-expanded={!sidebarCollapsed} onClick={() => setSidebarCollapsed(value => !value)}>
-          {sidebarCollapsed ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}
+          {sidebarCollapsed ? <PanelRightOpen size={17}/> : <PanelRightClose size={17}/>}
         </button></div>
       <QuickNavigation page={page} t={t} onNavigate={next => { setPage(next); setSidebarOpen(false); setLibraryUpload(null); setSource(null) }} onOpenSettings={openSettings} onOpenHelp={() => setHelpOpen(true)}/>
       <HoverGroup className="header-right"><MotionToggle t={t}/><ThemeSwitch dark={dark} onToggle={toggleTheme} t={t}/><LanguageSwitch language={language} onChange={setLanguage}/><button type="button" ref={helpButtonRef} className="header-help has-tooltip tooltip-right" aria-label={t('Help')} data-tooltip={t('Help')} onClick={() => setHelpOpen(true)}><CircleHelp size={18}/></button><button type="button" ref={settingsButtonRef} className="header-account-button has-tooltip tooltip-right" data-tooltip={t('Account settings')} aria-label={t('Account settings')} onClick={openSettings}><UserRound size={18}/></button></HoverGroup></header>
@@ -384,9 +384,9 @@ function WorkspaceApp() {
       <div className="rail-account"><span aria-hidden="true">{user.slice(0, 1)}</span><div><strong>{user}</strong><small>{account.email}</small></div></div>
       <div className="sidebar-resize" role="separator" tabIndex={0} aria-label={t('Resize sidebar')} aria-orientation="vertical" aria-valuemin={64} aria-valuemax={420} aria-valuenow={sidebarCollapsed ? 64 : sidebarWidth}
       onPointerDown={event => { if (event.button !== 0) return; const width = sidebarCollapsed ? 64 : sidebarWidth; resizeStart.current = { x: event.clientX, width, current: width }; setDragWidth(width); setSidebarResizing(true); event.currentTarget.setPointerCapture(event.pointerId) }}
-      onPointerMove={event => { if (resizeStart.current) { const width = Math.max(64, Math.min(420, resizeStart.current.width + event.clientX - resizeStart.current.x)); resizeStart.current.current = width; setDragWidth(width); setSidebarCollapsed(width <= 150) } }}
+      onPointerMove={event => { if (resizeStart.current) { const width = Math.max(64, Math.min(420, resizeStart.current.width + resizeStart.current.x - event.clientX)); resizeStart.current.current = width; setDragWidth(width); setSidebarCollapsed(width <= 150) } }}
       onPointerUp={finishSidebarResize} onPointerCancel={finishSidebarResize} onLostPointerCapture={finishSidebarResize}
-      onKeyDown={event => { if (event.key === 'ArrowLeft') { event.preventDefault(); if (sidebarWidth <= 220 || sidebarCollapsed) setSidebarCollapsed(true); else setClampedSidebarWidth(sidebarWidth - 10) } else if (event.key === 'ArrowRight') { event.preventDefault(); if (sidebarCollapsed) setSidebarCollapsed(false); else setClampedSidebarWidth(sidebarWidth + 10) } else if (event.key === 'Home') { event.preventDefault(); setSidebarCollapsed(true) } else if (event.key === 'End') { event.preventDefault(); setSidebarCollapsed(false); setClampedSidebarWidth(420) } }}/></aside>
+      onKeyDown={event => { if (event.key === 'ArrowRight') { event.preventDefault(); if (sidebarWidth <= 220 || sidebarCollapsed) setSidebarCollapsed(true); else setClampedSidebarWidth(sidebarWidth - 10) } else if (event.key === 'ArrowLeft') { event.preventDefault(); if (sidebarCollapsed) setSidebarCollapsed(false); else setClampedSidebarWidth(sidebarWidth + 10) } else if (event.key === 'Home') { event.preventDefault(); setSidebarCollapsed(true) } else if (event.key === 'End') { event.preventDefault(); setSidebarCollapsed(false); setClampedSidebarWidth(420) } }}/></aside>
     <main className={showWelcome ? 'main-area assistant-welcome' : 'main-area'}>
       {showWelcome && <Galaxy/>}
       <div className={active?.messages.length ? 'page-panel chat-stage' : 'page-panel'} hidden={page !== 'chat' || !!(source && identity)}>

@@ -35,7 +35,7 @@ export function ErpDocuments({ companyId, masters, onError }: Props) {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label>Document{' '}
           <select className="rounded border border-[var(--border)] bg-transparent px-2 py-1" value={slug} onChange={event => { setSlug(event.target.value); setOpen(null); setCreating(false) }}>

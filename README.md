@@ -6,11 +6,11 @@ EKE-UI is the React and TypeScript frontend for EKE Ops. Use it to review OCR re
 
 ## Interface preview
 
-The sign-in, assistant, source viewer, dashboard and document views below were captured against a running FastAPI server and a separate PostgreSQL database containing the project's synthetic fixture.
+The views below were captured against a running FastAPI server and a separate PostgreSQL database containing the project's synthetic fixture, with demo ERP records created through the API. The workspace navigation sits in a vertical sidebar on the right; on narrow screens it opens as a drawer from the right edge.
 
 | Sign in | Knowledge assistant |
 | --- | --- |
-| ![Sign-in form over the black hole background](docs/images/sign-in.png) | ![Server-generated extractive answer with citations](docs/images/chat.png) |
+| ![Sign-in form beside the reading room background](docs/images/sign-in.png) | ![Server-generated extractive answer with citations](docs/images/chat.png) |
 | **Source viewer** | **Workspace overview** |
 | ![Open the cited document revision](docs/images/chat-source.png) | ![Authorized document and workspace counts](docs/images/dashboard.png) |
 
@@ -34,6 +34,17 @@ Earlier PDF review captures use simulated invoice OCR and show the document comp
 </details>
 
 <details>
+<summary>ERP and evaluation</summary>
+
+| ERP document | ERP reports |
+| --- | --- |
+| ![Submitted sales order with its next documents](docs/images/erp.png) | ![Trial balance for the demo company](docs/images/erp-reports.png) |
+| **Evaluation** | |
+| ![Two retrieval runs compared metric by metric](docs/images/evaluation.png) | |
+
+</details>
+
+<details>
 <summary>Assistant, account settings and help</summary>
 
 | New conversation | Dark theme |
@@ -44,7 +55,7 @@ Earlier PDF review captures use simulated invoice OCR and show the document comp
 | **Account settings** | **Help** |
 | ![Account and membership from the API](docs/images/settings.png) | ![Help dialog](docs/images/help.png) |
 
-[View the mobile conversation with Vietnamese controls](docs/images/chat-mobile.png)
+On mobile: [conversation with Vietnamese controls](docs/images/chat-mobile.png) · [navigation drawer](docs/images/mobile-menu.png)
 
 </details>
 

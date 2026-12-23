@@ -41,9 +41,9 @@ export function ErpWorkspace() {
   }
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="tool-page">
       <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-lg font-semibold">ERP</h1>
+        <h1>ERP</h1>
         {companies.length > 0 && (
           <label className="text-sm">Company{' '}
             <select className={field} value={companyId} onChange={event => setCompanyId(event.target.value)}>
